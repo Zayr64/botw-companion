@@ -12,11 +12,11 @@ The rules were checked on 01/12/2026 against a dump of 1.9.0 and a save (the pro
 - Shops: the rows of each NPC's .bshop, but not those with ItemLookGetFlg (sold only once had), nor the Great Fairies'
   upgrade lists, nor Npc_AncientAssistant003, which picks its tables by HasSpecificArmorSeries (sells again a set had).
   Pieces on a stand: the mannequins of the map with a "ForSale" link to the shopkeeper (16 of their 25 pieces are in no
-  shop table), and the jewelry on display (Obj_Head_0NN). The Ancient Oven: the labs' shopkeepers (it is not placed).
+  shop table), and the jewelry on display (Obj_Head_0NN). The Ancient Oven uses the Akkala lab's position.
 - Chests: TBox_* of the map with the piece as DropActor, without the Master Mode ones (IsHardModeActor), and those inside
   the shrines (Pack/DungeonNNN.pack, the DLC's too).
 - The rest, by hand: the quests whose log or event gives a piece (QUEST_PIECES; the names come from the game's text),
-  the amiibo by armor series, and Sheik's Mask (no file says where; the Champions' Ballad brought it).
+  the amiibo by armor series or by the amiibo drop tables.
 The game's text and positions only go to the SD card, never into this repository.
 """
 import math
@@ -28,8 +28,7 @@ from gen_quests import map_units
 
 DOT = " · "
 # What gives the pieces that no shop or chest does: a quest of the log (by its name in QuestProduct). Found in the
-# game's files on 01/12: the quest's log text or its event names the piece; the four Divine Helms are the rewards of the
-# Champions' Ballad's songs (the list of phatnguyen-v1/botw-progress, MIT, matched to the four quests).
+# game's files: the quest's log text or its event names the piece.
 QUEST_PIECES = {
     "Armor_006_Upper": "Water_Relic",            # Demo344_0
     "Armor_006_Lower": "RinelSearch",            # QL_RinelSearch_Finish
@@ -39,12 +38,10 @@ QUEST_PIECES = {
     "Armor_141_Lower": "Gerudo_Ch_SnowBoots",     # the Snow Boots that go up (GetItemByName, 04/12)
     "Armor_115_Head": "Gerudo_Ch_Helmet",
     "Armor_116_Upper": "PictureMemory",           # Npc_Kakariko001, step flag Kakariko001_GaveChampionShirt
-    "Armor_181_Head": "BalladOfHeroZora",
-    "Armor_182_Head": "BalladOfHeroRito",
-    "Armor_183_Head": "BalladOfHeroGoron",
-    "Armor_184_Head": "BalladOfHeroGerudo",
 }
-DLC_PIECES = {"Armor_220_Head": "The Champions' Ballad"}
+# Item_Amiibo_DropTable_014, 013, 012, 015 and 003.
+AMIIBO_PIECES = {"Armor_181_Head": "Mipha", "Armor_182_Head": "Revali",
+                 "Armor_183_Head": "Daruk", "Armor_184_Head": "Urbosa", "Armor_220_Head": "Sheik"}
 AMIIBO = {"AmiiboOcarinaOfTime": "Link (Ocarina of Time)", "AmiiboWindWaker": "Toon Link (The Wind Waker)",
           "AmiiboTwilightPrincess": "Link (Twilight Princess)", "AmiiboSkywardSword": "Link (Skyward Sword)",
           "AmiiboFirstHero": "8-bit Link", "AmiiboMajorasMask": "Link (Majora's Mask)"}
@@ -53,6 +50,8 @@ EFFECTS = {"ResistCold": "Cold resistance", "ResistHot": "Heat resistance", "Res
            "ResistLightning": "Lightning proof", "ClimbSpeed": "Climb speed up", "AttackUp": "Attack up",
            "ResistAncient": "Guardian resist up", "SandMove": "Sand speed up", "SnowMove": "Snow speed up",
            "ResistFreeze": "Unfreezable", "BeamPowerUp": "Master Sword beam up", "WakeWind": "Wind"}
+ARMOR_ABILITIES = {"armorEffectEnableSpinAttack": "Underwater spin attack",
+                   "armorEffectEnableClimbWaterfall": "Swim up waterfalls"}
 TOWN_ICONS = ("Village", "Hatago", "Labo", "CheckPoint")
 
 
@@ -63,6 +62,15 @@ def unpacked(data):
 
 def crc(s):
     return zlib.crc32(s.encode("utf-8"))
+
+
+def armor_effect_label(name, actor):
+    if name == "Armor_177_Head":
+        return "Sideways climbing speed up"
+    effect = str(actor.get("armorEffectEffectType", "") or "")
+    labels = [EFFECTS.get(token, token) for token in effect.split("And") if token and token != "None"]
+    labels.extend(label for key, label in ARMOR_ABILITIES.items() if actor.get(key))
+    return " / ".join(labels)
 
 
 def armor_source_lines(romfs, dlc, info, names, texts, lines):
@@ -152,8 +160,7 @@ def armor_source_lines(romfs, dlc, info, names, texts, lines):
                     if item is None or not str(item.v).startswith("Armor_") or (again is not None and again.v):
                         continue
                     if actor.startswith(("Npc_AncientDoctor", "TwnObj_AncientOven")):
-                        for lab in ("Npc_AncientDoctor", "Npc_AncientDoctor_Hateno"):
-                            sold(lab, str(item.v), "oven")
+                        sold("Npc_AncientDoctor_Hateno", str(item.v), "oven")
                     else:
                         sold(actor, str(item.v))
     for o in units:
@@ -191,20 +198,17 @@ def armor_source_lines(romfs, dlc, info, names, texts, lines):
         location = marker_at.get(str(q.get("Location", "")))
         points = givers if len(givers) == 1 else [location] if location else []
         add(piece, "quest", points, "Quest" + DOT + name)
-    for piece, text in DLC_PIECES.items():
-        add(piece, "dlc", [], text)
-
     count = 0
     for p in pieces:
         series = str(armor[p].get("seriesArmorSeriesType", ""))
-        if not found[p] and series in AMIIBO:
-            add(p, "amiibo", [], "amiibo" + DOT + AMIIBO[series])
+        figure = AMIIBO_PIECES.get(p) or AMIIBO.get(series)
+        if figure and not found[p]:
+            add(p, "amiibo", [], "amiibo" + DOT + figure)
         for kind, points, text in found[p]:
             lines.append("ARMORSRC %08x %s %d%s %s" % (crc(p), kind, len(points),
                                                        "".join(" %.1f %.1f" % pt for pt in points), text))
             count += 1
-        effect = str(armor[p].get("armorEffectEffectType", "") or "")
-        label = " / ".join(EFFECTS.get(e, e) for e in effect.split("And") if e and e != "None")
+        label = armor_effect_label(p, armor[p])
         if label:
             lines.append("ARMORFX %08x %s" % (crc(p), label))
     missing = [p for p in pieces if not found[p]]

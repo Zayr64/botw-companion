@@ -26,8 +26,16 @@ def clean(text):
 
 
 def main():
-    romfs = pathlib.Path(sys.argv[1])
-    pack = nxfmt.sarc((romfs / "Pack/Bootup_USen.pack").read_bytes())
+    args = sys.argv[1:]
+    language = "USen"
+    if "--game-language" in args:
+        at = args.index("--game-language")
+        language = args[at + 1]
+        del args[at:at + 2]
+    if len(language) != 4 or not language.isascii() or not language.isalpha():
+        raise ValueError("Expected a four-letter game language such as USen or EUru")
+    romfs = pathlib.Path(args[0])
+    pack = nxfmt.sarc((romfs / f"Pack/Bootup_{language}.pack").read_bytes())
     raw = bytes(pack[next(n for n in pack if n.endswith(".ssarc"))])
     messages = nxfmt.sarc(nxfmt.yaz0(raw) if raw[:4] == b"Yaz0" else raw)
     texts = nxfmt.msbt_texts(bytes(messages[next(n for n in messages if n.endswith("StaticMsg/Dungeon.msbt"))]))

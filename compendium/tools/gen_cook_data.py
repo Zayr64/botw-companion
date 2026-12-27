@@ -91,6 +91,13 @@ def msbt_names(data):
 
 def main():
     args = sys.argv[1:]
+    language = "USen"
+    if "--game-language" in args:
+        at = args.index("--game-language")
+        language = args[at + 1]
+        del args[at:at + 2]
+    if len(language) != 4 or not language.isascii() or not language.isalpha():
+        raise ValueError("Expected a four-letter game language such as USen or EUru")
     consume = None
     if "--quests-consume" in args:
         at = args.index("--quests-consume")
@@ -111,7 +118,7 @@ def main():
             cook = oead.byml.from_binary(oead.yaz0.decompress(bytes(f.data)))
     names = {}
     effect_names = {}
-    for f in oead.Sarc((romfs / "Pack/Bootup_USen.pack").read_bytes()).get_files():
+    for f in oead.Sarc((romfs / f"Pack/Bootup_{language}.pack").read_bytes()).get_files():
         if f.name.endswith(".ssarc"):
             for m in oead.Sarc(oead.yaz0.decompress(bytes(f.data))).get_files():
                 if m.name.endswith(".msbt"):

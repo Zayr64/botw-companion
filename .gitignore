@@ -35,3 +35,7 @@ PRODINFO*
 BISKEY*
 *.pem
 *_state.json
+/local-data/
+quests.*.txt
+shrines.*.txt
+cook-data.*.txt

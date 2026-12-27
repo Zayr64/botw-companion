@@ -29,7 +29,7 @@ EVERY_SHRINE = "MapTower_07_Demo"
 # Named after no quest: the shrine quest given right in front of each (31 and 20 m away)
 QUESTS = {"Dungeon109_Appear": "MacuseIseki", "giant_dungeon": "Threebros_giant"}
 WITHOUT_QUEST = {
-    "CastleHarbor_DungeonAppear": "Torches",  # <- TwnObj_HyruleCastleObject_BigTorch_A_01
+    "CastleHarbor_DungeonAppear": "Brazier",  # <- TwnObj_HyruleCastleObject_BigTorch_A_01
     "SandwormDef_Dungeon": "Torches",         # <- four SwitchCandlestick
     "NightStoneDungeonAppear": "LuminousStone",  # <- ActorObserverTag {ActorName: Item_Ore_G, Count: 1}
 }

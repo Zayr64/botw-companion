@@ -51,11 +51,12 @@ MOBLIN = enemies("Moblins", r"Enemy_Moriblin_\w+")
 MOBLIN_2 = enemies("Moblins, blue or stronger", r"Enemy_Moriblin_(Middle|Senior|Dark|Gold)\w*")
 LYNEL = enemies("Lynels", r"Enemy_Lynel_\w+")
 HINOX = enemies("Hinoxes", r"Enemy_Giant_(Junior|Middle|Senior)")
-HINOX_ALL = enemies("Hinoxes", r"Enemy_Giant_\w+")
+HINOX_ALL = enemies("Hinoxes and Stalnoxes", r"Enemy_Giant_\w+")
 OCTOROK = enemies("Octoroks", r"Enemy_Octarock\w*")
 MOLDUGA = enemies("Moldugas", r"Enemy_Sandworm")
 SILVER = enemies("Enemies, silver or stronger", r"Enemy_(Bokoblin|Moriblin|Lizalfos|Lynel)_(Dark|Gold)")
 GUARDIAN = enemies("Guardians", r"Enemy_Guardian_[ABC](_\w+)?")
+GUARDIAN_CORES = enemies("Guardians that drop cores", r"Enemy_Guardian_(?:A(?!_Fixed)|[BC])(?:_\w+)?")
 HUSK = ("Broken Guardians", ["FldObj_RuinGuardian_A_Dynamic", "FldObj_RuinGuardianSand_A_Dynamic"])
 BURIED = ("Buried parts", ["TreasureSpot_00"])  # only those of the table RuinGuardian
 
@@ -101,7 +102,7 @@ SOURCES = {
     "Item_Enemy_24": [MOLDUGA], "Item_Enemy_25": [MOLDUGA],
     "Item_Enemy_26": [GUARDIAN, HUSK, BURIED], "Item_Enemy_27": [GUARDIAN, HUSK, BURIED],
     "Item_Enemy_28": [GUARDIAN, HUSK, BURIED], "Item_Enemy_29": [GUARDIAN, HUSK, BURIED],
-    "Item_Enemy_30": [GUARDIAN, HUSK], "Item_Enemy_31": [GUARDIAN],
+    "Item_Enemy_30": [GUARDIAN_CORES, HUSK], "Item_Enemy_31": [GUARDIAN_CORES],
     "Item_Enemy_32": [HINOX], "Item_Enemy_33": [HINOX_ALL], "Item_Enemy_34": [HINOX],
     "Item_Enemy_41": [enemies("Fire-Breath Lizalfos", r"Enemy_Lizalfos_Fire\w*")],
     "Item_Enemy_42": [enemies("Ice-Breath Lizalfos", r"Enemy_Lizalfos_Ice\w*")],

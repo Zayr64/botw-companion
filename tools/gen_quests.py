@@ -49,6 +49,7 @@ import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import nxfmt  # noqa: E402
+from npc_identity import NpcIdentity, monument_point
 
 KINDS = {"Mini": "side", "Sub": "shrine", "Main": "main"}
 MAX_MARKERS = 4  # the most a step has (QuestMap::MaxMarkers in the app)
@@ -65,8 +66,8 @@ def clean(text):
     return " ".join(text.replace("\t", " ").split())
 
 
-def map_units(romfs, dlc):
-    """The objects of every area of the world map: {area: [objects]}, the DLC's units replacing the base ones."""
+def map_layers(romfs, dlc):
+    """Return the static and dynamic field units, with the DLC units replacing the base ones."""
     title = nxfmt.sarc((romfs / "Pack/TitleBG.pack").read_bytes())
     static = {n.split("/")[2]: title[n] for n in title if n.startswith("Map/MainField/") and n.endswith("_Static.smubin")}
     dynamic = {p.parent.name: p.read_bytes() for p in (romfs / "Map/MainField").glob("*/*_Dynamic.smubin")}
@@ -81,8 +82,13 @@ def map_units(romfs, dlc):
             for n in aoc:
                 if n.startswith("Map/MainField/") and n.endswith("_Static.smubin"):
                     static[n.split("/")[2]] = aoc[n]
+    return static, dynamic
+
+
+def map_units(romfs, dlc):
+    """The objects of every area of the world map: {area: [objects]}."""
     areas = {}
-    for source in (static, dynamic):
+    for source in map_layers(romfs, dlc):
         for area, data in source.items():
             areas.setdefault(area, []).extend(nxfmt.byml(data).get("Objs", []))
     return areas
@@ -100,6 +106,13 @@ def read_rewards(path):
 
 def main():
     args = sys.argv[1:]
+    language = "USen"
+    if "--game-language" in args:
+        at = args.index("--game-language")
+        language = args[at + 1]
+        del args[at:at + 2]
+    if len(language) != 4 or not language.isascii() or not language.isalpha():
+        raise ValueError("Expected a four-letter game language such as USen or EUru")
     rewards = {}
     if "--rewards" in args:
         at = args.index("--rewards")
@@ -111,13 +124,16 @@ def main():
     dlc = pathlib.Path(args[1]) if len(args) > 1 else None
     title = nxfmt.sarc((romfs / "Pack/TitleBG.pack").read_bytes())
     quests = nxfmt.byml(title["Quest/QuestProduct.sbquestpack"])
-    boot = nxfmt.sarc((romfs / "Pack/Bootup_USen.pack").read_bytes())
-    msg = nxfmt.sarc(boot["Message/Msg_USen.product.ssarc"])
+    boot = nxfmt.sarc((romfs / f"Pack/Bootup_{language}.pack").read_bytes())
+    msg = nxfmt.sarc(boot[f"Message/Msg_{language}.product.ssarc"])
     places = nxfmt.msbt_texts(msg["StaticMsg/LocationMarker.msbt"])
     actor_names = {}
     for key in msg:
         if key.startswith("ActorType/") and key.endswith(".msbt"):
             actor_names.update(nxfmt.msbt_texts(msg[key]))
+    identities = NpcIdentity({key[:-5]: clean(value) for key, value in actor_names.items() if key.endswith("_Name")},
+                             {actor["name"]: actor for actor in nxfmt.byml(
+                                 (romfs / "Actor/ActorInfo.product.sbyml").read_bytes())["Actors"]})
 
     placed = {}   # actor -> [(x, z)]
     markers = {}  # location key -> [(x, z)]
@@ -131,7 +147,7 @@ def main():
 
     out = ["# BOTW_UNEXPLORED_QUESTS 3"]
     step_count = marked = with_giver = with_reward = 0
-    how = {"giver": 0, "giver nearest the location": 0, "location": 0, "step marker": 0, "step actor marker": 0,
+    how = {"giver": 0, "monument": 0, "giver nearest the location": 0, "location": 0, "step marker": 0, "step actor marker": 0,
            "none": 0}
     for q in quests:
         kind = KINDS.get(q.get("Type"))
@@ -145,7 +161,10 @@ def main():
         location = q.get("Location") or ""
         spots = markers.get(location, [])
         givers = placed.get(q.get("Orderer") or "", [])
-        if len(givers) == 1:
+        monument = monument_point(q)
+        if monument is not None:
+            where, way = monument, "monument"
+        elif len(givers) == 1:
             where, way = givers[0], "giver"
         elif givers:
             ref = spots[0] if spots else givers[0]
@@ -173,7 +192,7 @@ def main():
         texts = nxfmt.msbt_texts(msg[key]) if key in msg else {}
         title_text = texts.get("QL_%s_Name" % name, name)
         desc = texts.get("QL_%s_Desc" % name) or next((v for k, v in texts.items() if not k.endswith("_Name")), "")
-        giver = clean(actor_names.get("%s_Name" % (q.get("Orderer") or ""), ""))
+        giver = identities.giver(q)
         reward = rewards.get(crc(start), "")
         with_giver += bool(giver)
         with_reward += bool(reward)
