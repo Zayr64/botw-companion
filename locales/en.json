@@ -1,0 +1,18 @@
+{
+  "language": {
+    "tag": "en",
+    "name": "English",
+    "gameSuffix": "en",
+    "plural": "one-other",
+    "decimal": ".",
+    "group": ","
+  },
+  "messages": {
+    "compendium.cookedPortions": {
+      "one": "Cooked, {count} pot",
+      "other": "Cooked, {count} pots"
+    },
+    "map.fairyOffering": "Offering — {amount} rupees.",
+    "resource.missing": "Missing or unreadable data file: {path}"
+  }
+}

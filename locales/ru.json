@@ -1,0 +1,20 @@
+{
+  "language": {
+    "tag": "ru",
+    "name": "Русский",
+    "gameSuffix": "ru",
+    "plural": "slavic",
+    "decimal": ",",
+    "group": " "
+  },
+  "messages": {
+    "compendium.cookedPortions": {
+      "one": "Готовка, {count} порция",
+      "few": "Готовка, {count} порции",
+      "many": "Готовка, {count} порций",
+      "other": "Готовка, {count} порции"
+    },
+    "map.fairyOffering": "Подношение — {amount} рупий.",
+    "resource.missing": "Не найден или не читается файл данных: {path}"
+  }
+}
