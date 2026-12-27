@@ -1,9 +1,121 @@
 #include <cassert>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <iterator>
 #include <sstream>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#endif
 
 #include "ManualProgress.h"
 
-int main()
+static std::string ReadFile(const std::string& path)
+{
+    std::ifstream input(path, std::ios::binary);
+    assert(input.is_open());
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+static void WriteFile(const std::string& path, const std::string& bytes)
+{
+    std::ofstream output(path, std::ios::binary);
+    output << bytes;
+    output.close();
+    assert(output);
+}
+
+static void CheckFiles(const std::string& root)
+{
+    using namespace ManualProgress;
+    const Context profile = {1, 2, false};
+    const std::string directory = root + "/progress";
+    const std::string path = directory + "/manual_progress.dat";
+    const std::string temporary = path + ".tmp";
+    const std::string backup = path + ".bak";
+
+    Clear();
+    assert(LoadFile(directory) == LoadResult::Missing);
+    assert(Flush(directory) && LastMessage().empty());
+    assert(!std::ifstream(path));
+    assert(MarkFound(profile, Data::ObjectType::Korok, 100));
+    assert(Flush(directory) && !IsDirty());
+    const std::string original = ReadFile(path);
+    assert(original == "BOTW_UNEXPLORED_MANUAL_PROGRESS\n1\n1 2 0 0 100\n");
+    WriteFile(temporary, "interrupted write");
+    Clear();
+    assert(LoadFile(directory) == LoadResult::Current);
+    assert(IsMarkedFound(profile, Data::ObjectType::Korok, 100));
+    assert(Flush(directory) && LastMessage().empty());
+    assert(ReadFile(temporary) == "interrupted write" && ReadFile(path) == original);
+
+    assert(MarkFound(profile, Data::ObjectType::Shrine, 200));
+    WriteFile(root + "/not-a-directory", "file");
+    assert(!Flush(root + "/not-a-directory") && IsDirty());
+    assert(LastMessage().find("prepare directory failed") != std::string::npos);
+    assert(std::remove(temporary.c_str()) == 0);
+#ifdef _WIN32
+    assert(_mkdir(temporary.c_str()) == 0);
+#else
+    assert(mkdir(temporary.c_str(), 0700) == 0);
+#endif
+    WriteFile(temporary + "/keep", "fixture");
+    assert(!Flush(directory) && IsDirty());
+    assert(LastMessage().find("open temporary file failed") != std::string::npos);
+    assert(ReadFile(path) == original);
+    assert(std::remove((temporary + "/keep").c_str()) == 0);
+#ifdef _WIN32
+    assert(_rmdir(temporary.c_str()) == 0);
+#else
+    assert(std::remove(temporary.c_str()) == 0);
+#endif
+    assert(Flush(directory) && !IsDirty());
+#ifdef _WIN32
+    assert(LastMessage().find("saved via backup fallback") != std::string::npos);
+    std::cout << LastMessage() << '\n';
+#endif
+    assert(ReadFile(path) != original && !std::ifstream(temporary) && !std::ifstream(backup));
+
+    // Interruption after moving the previous primary out of the way.
+    assert(std::rename(path.c_str(), backup.c_str()) == 0);
+    WriteFile(temporary, "interrupted write");
+    Clear();
+    assert(LoadFile(directory) == LoadResult::Current);
+    assert(LastMessage().find("recovered from backup") != std::string::npos);
+    assert(IsMarkedFound(profile, Data::ObjectType::Korok, 100));
+    assert(IsMarkedFound(profile, Data::ObjectType::Shrine, 200));
+    assert(std::ifstream(path) && !std::ifstream(backup));
+
+    // Interruption after installing the primary, before deleting the previous backup.
+    WriteFile(backup, original);
+    Clear();
+    assert(LoadFile(directory) == LoadResult::Current);
+    assert(IsMarkedFound(profile, Data::ObjectType::Shrine, 200));
+    assert(!std::ifstream(backup));
+
+    WriteFile(path, "");
+    assert(LoadFile(directory) == LoadResult::Invalid);
+    WriteFile(path, "BOTW_UNEXPLORED_MANUAL_PROGRESS\n1\nmalformed\n");
+    assert(LoadFile(directory) == LoadResult::Invalid);
+    WriteFile(path, "BOTW_UNEXPLORED_MANUAL_PROGRESS\n1\n");
+    assert(LoadFile(directory) == LoadResult::Current && Entries().empty());
+    const std::string future = "BOTW_UNEXPLORED_MANUAL_PROGRESS\n99\n";
+    WriteFile(path, future);
+    assert(LoadFile(directory) == LoadResult::FutureVersion && !CanPersist());
+    assert(Flush(directory) && ReadFile(path) == future);
+    assert(std::remove(path.c_str()) == 0);
+    assert(std::remove(temporary.c_str()) == 0);
+    assert(std::remove((root + "/not-a-directory").c_str()) == 0);
+#ifdef _WIN32
+    assert(_rmdir(directory.c_str()) == 0);
+#else
+    assert(std::remove(directory.c_str()) == 0);
+#endif
+    std::cout << "Manual progress file scenarios passed\n";
+}
+
+int main(int argc, char** argv)
 {
     ManualProgress::Clear();
     ManualProgress::Context normal = {1, 2, false};
@@ -86,4 +198,6 @@ int main()
     assert(ManualProgress::Load(reload) == ManualProgress::LoadResult::Current && ManualProgress::CanPersist());
     std::stringstream zero("BOTW_UNEXPLORED_MANUAL_PROGRESS\n0\n");
     assert(ManualProgress::Load(zero) == ManualProgress::LoadResult::Invalid);
+    if (argc == 2)
+        CheckFiles(argv[1]);
 }
