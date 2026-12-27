@@ -958,11 +958,11 @@ bool Map::Init()
     MapObject<Data::LynelIcon>::m_SizeFactor = 0.25f;
 
     // Create the quests, from the SD card (none without the file). Their images are four times the size drawn.
-    QuestMap::Load("sdmc:/switch/botw-unexplored/quests.txt");
+    QuestMap::Load(Localization::ResourcePath("sdmc:/switch/botw-unexplored/quests.txt"));
     Log("MAP:", QuestMap::LoadNote());
 #ifdef BOTW_COMPANION
     // The shrines' names and trials (0.2.5), from the SD card too
-    ShrineTexts::Load("sdmc:/switch/botw-companion/shrines.txt");
+    ShrineTexts::Load(Localization::ResourcePath("sdmc:/switch/botw-companion/shrines.txt"));
     Log("MAP:", ShrineTexts::LoadNote());
 #endif
     const int questSlots = std::max(1, static_cast<int>(QuestMap::Entries().size()));

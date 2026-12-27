@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <iomanip>
 #include <stdlib.h>
@@ -16,6 +17,7 @@
 #include "SavefileIO.h"
 #include "Graphics/InitGL.h"
 #include "Graphics/Font.h"
+#include "Graphics/ShapeBatch.h"
 #include "Map.h"
 #include "MaterialLayer.h"
 #include "Accounts.h"
@@ -201,11 +203,84 @@ void cleanUp()
     }
 }
 
+static Localization::Language SystemLanguage()
+{
+#ifdef BOTW_HOSTVIEW
+    const char* tag = std::getenv("HOSTVIEW_LANGUAGE");
+    return tag ? LanguageCatalog::Find(tag) : LanguageCatalog::English;
+#else
+    if (R_FAILED(setInitialize()))
+        return LanguageCatalog::English;
+    u64 code = 0;
+    const Result result = setGetSystemLanguage(&code);
+    setExit();
+    char tag[9] = {};
+    for (unsigned int i = 0; i < 8; ++i)
+        tag[i] = static_cast<char>((code >> (i * 8)) & 0xFF);
+    return R_SUCCEEDED(result) ? LanguageCatalog::Find(tag) : LanguageCatalog::English;
+#endif
+}
+
+#ifdef BOTW_COMPANION
+namespace
+{
+    using Localization::Text;
+
+    Localization::Language LanguageChoice(int index)
+    {
+        return index == 0 ? Localization::System : static_cast<Localization::Language>(index - 1);
+    }
+
+    void RenderLanguageMenu(int selected, bool failed)
+    {
+        const int rows = static_cast<int>(LanguageCatalog::Count()) + 1;
+        const int first = std::max(0, std::min(selected - 1, rows - 3));
+        auto& shapes = Ui::Shapes();
+        shapes.AddRect(-340, -230, 340, 230, SwitchStyle::Panel);
+        SwitchStyle::PanelFrame(shapes, -340, -230, 340, 230, 7);
+        const float y = 75.0f - (selected - first) * 58.0f;
+        shapes.AddRect(-300, y - 16, 300, y + 34, SwitchStyle::RowOn);
+        SwitchStyle::SelectionFrame(shapes, -300, y - 16, 300, y + 34, 3, Ui::Frame(),
+                                    glm::vec3(SwitchStyle::Panel), 0, 2);
+        Ui::FlushShapes();
+
+        glm::mat4 still(1.0f);
+        auto& font = Map::m_Font;
+        auto* oldView = font.m_ViewMatrix;
+        auto* oldProjection = font.m_ProjectionMatrix;
+        font.m_ViewMatrix = &still;
+        font.m_ProjectionMatrix = Ui::Projection();
+        font.BeginBatch();
+        Ui::Text(Localization::Get(Text::LanguageTitle), {0, 177}, .60f, SwitchStyle::Gold, ALIGN_CENTER);
+        const auto& active = LanguageCatalog::Info(Localization::ActiveLanguage());
+        Ui::Text(Localization::Get(Text::ActiveLanguage) + active.name, {0, 130}, .40f,
+                 SwitchStyle::TextColor, ALIGN_CENTER);
+        for (int i = first; i < std::min(first + 3, rows); ++i)
+        {
+            const auto language = LanguageChoice(i);
+            std::string label = language == Localization::System
+                ? Localization::Get(Text::LanguageSystem) : LanguageCatalog::Info(language).name;
+            if (language == Localization::Preference())
+                label += "  *";
+            Ui::Text(label, {0, 75.0f - (i - first) * 58.0f}, .48f, SwitchStyle::TextColor, ALIGN_CENTER);
+        }
+        Ui::Text(Localization::Get(Text::LanguageRestart), {0, -115}, .40f, SwitchStyle::TextDim, ALIGN_CENTER);
+        Ui::Text(Localization::Get(failed ? Text::LanguageSaveFailed : Text::LanguageControls), {0, -177},
+                 .40f, failed ? SwitchStyle::Warn : SwitchStyle::TextColor, ALIGN_CENTER);
+        font.RenderBatch();
+        font.m_ViewMatrix = oldView;
+        font.m_ProjectionMatrix = oldProjection;
+    }
+}
+#endif
+
 int main()
 {
     LogInit();
     Measure::Start();
     Log("START: main");
+    Localization::Initialize(SystemLanguage());
+    Log(std::string("Language: ") + LanguageCatalog::Info(Localization::ActiveLanguage()).tag);
 
     // To be able to run memory cleanup when the app closes
     if (R_FAILED(appletLockExit()))
@@ -317,6 +392,10 @@ int main()
             Log("Ignoring invalid manual progress file");
     }
 
+#ifdef BOTW_COMPANION
+    bool languageMenu = false, languageSaveFailed = false;
+    int languageSelection = 0;
+#endif
     bool hasDoneFirstDraw = false;
     bool hasLoadedSave = false;
 
@@ -327,6 +406,49 @@ int main()
 
         u64 buttonsDown = padGetButtonsDown(&pad);
 
+#ifdef BOTW_COMPANION
+        const u64 triggers = HidNpadButton_ZL | HidNpadButton_ZR;
+        const bool openLanguage = !languageMenu && (padGetButtons(&pad) & triggers) == triggers &&
+                                  (buttonsDown & HidNpadButton_Y);
+        if (openLanguage)
+        {
+            languageMenu = true;
+            languageSaveFailed = false;
+            const auto preference = Localization::Preference();
+            languageSelection = preference == Localization::System ? 0 : static_cast<int>(preference) + 1;
+        }
+        if (languageMenu)
+        {
+            const int choices = static_cast<int>(LanguageCatalog::Count()) + 1;
+            if (!openLanguage)
+            {
+                if (buttonsDown & HidNpadButton_Up)
+                    languageSelection = (languageSelection + choices - 1) % choices;
+                if (buttonsDown & HidNpadButton_Down)
+                    languageSelection = (languageSelection + 1) % choices;
+                if (buttonsDown & HidNpadButton_B)
+                    languageMenu = false;
+                else if (buttonsDown & HidNpadButton_A)
+                {
+                    languageSaveFailed = !Localization::SavePreference(LanguageChoice(languageSelection));
+                    if (!languageSaveFailed)
+                    {
+                        languageMenu = false;
+                        Ui::Toast(Localization::Get(Localization::Text::LanguageSaved), false);
+                    }
+                }
+            }
+            if (buttonsDown & HidNpadButton_Plus)
+                break;
+            const auto& background = SwitchStyle::Background;
+            glClearColor(background.r, background.g, background.b, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            Ui::Tick();
+            RenderLanguageMenu(languageSelection, languageSaveFailed);
+            eglSwapBuffers(s_display, s_surface);
+            continue;
+        }
+#endif
         if (buttonsDown & HidNpadButton_Plus)
             break;
 
@@ -370,7 +492,7 @@ int main()
                 mapSource = Map::SourceText(mapDot, mapHasDot);
             }
             else if (!hasLoadedSave)
-                mapSource = mapSourceBrief = "Reading the save..."; // the first frames
+                mapSource = mapSourceBrief = Localization::Get(Localization::Text::ReadingSave);
             // The map's toast over a tab too ("-" there, or the first read with the app opened on a tab)
             std::string toast;
             bool toastWarning = false;
@@ -444,7 +566,7 @@ int main()
                 Map::UpdateMapObjects();
                 if (SavefileIO::GameIsRunning && !SavefileIO::LiveSynced)
                     Ui::Toast(Localization::Get(Localization::Text::ToastSyncFailed) + ": " +
-                              SavefileIO::CurrentState.liveMessage, true);
+                              Localization::LiveError(SavefileIO::CurrentState.liveMessage), true);
                 MigrateLegacyKorokProgress();
             }
             Measure::Step("map objects");
