@@ -8,24 +8,26 @@
 #include <glm/vec3.hpp>
 #include <switch.h>
 
+#include "../../source/CompanionNavigation.h"
+
 class Font;
 
 // BotW Companion (the single app, 26/11; the study is docs/estudo-app-unico.md in the project): the Compendium's four
-// tabs are sections of the map's app, which owns the window, the buttons and the map. Here the header of every section
-// (the map first, then Dishes, Reserve, Sell, EXP), the four tabs and their footer. L and R change the section.
+// The app owns the window, the buttons and the map. This renderer draws the header, selected tab and footer.
 // Built without BOTW_COMPANION, CompendiumMain.cpp keeps its own main() and is the BotW Compendium as before.
 namespace CompendiumSection
 {
-    constexpr int Sections = 6; // 0 the map, then Dishes, Reserve, Armor (0.2.3), Sell and EXP
+    constexpr int Weapons = CompanionNavigation::Weapons;
+    constexpr int Wildlife = CompanionNavigation::Wildlife;
+    constexpr int Treasure = CompanionNavigation::Treasure;
+    constexpr int Memories = CompanionNavigation::Memories;
+    constexpr int Npcs = CompanionNavigation::Npcs;
 
     // After EGL and the map: the shapes and the icons of the tabs. The tabs draw with the map's font (`font`, loaded once
     // for both since 0.2.12), on their own canvas. Nothing is read yet: the save and the cooking wait for the first visit
     // to a tab, so the map opens as fast as before.
     void Init(Font& font);
     void Destroy();
-
-    // The section on the screen, and L or R pressed this frame. Returns the section to show from now on.
-    int Switch(int section, u64 down);
 
     // One frame, drawn over what is already on the screen: the header always, and for the sections 1 to 4 the tab and
     // its footer, with the buttons of this frame. On the map (0) the header shows the map's own source of the data (the

@@ -1,12 +1,20 @@
 #include "ObjectInfo.h"
 
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <iterator>
+#include <utility>
+#include <vector>
 #include <unistd.h>
 
 #include "BossTypes.h"
+#include "EnemyPlaces.h"
 #include "Graphics/ShapeBatch.h"
 #include "HiddenShrines.h"
 #include "HinoxWeapons.h"
 #include "Localization.h"
+#include "LocalizedMap.h"
 #include "Legend.h"
 #include "Lynels.h"
 #include "Map.h"
@@ -15,6 +23,184 @@
 #include "ShrineFlags.h"
 #include "ShrineTexts.h"
 #include "Ui.h"
+
+namespace
+{
+    struct TowerGuide
+    {
+        uint32_t hash;
+        const char* placeEn;
+        const char* placeRu;
+        const char* ascentEn;
+        const char* ascentRu;
+    };
+
+#if __has_include("../local-data/include/TowerGuides.inc")
+#include "../local-data/include/TowerGuides.inc"
+#else
+    constexpr std::array<TowerGuide, 0> TowerGuides{};
+#endif
+
+    struct FountainGuide
+    {
+        uint32_t hash;
+        const char* residentEn;
+        const char* residentRu;
+        const char* placeEn;
+        const char* placeRu;
+    };
+
+#if __has_include("../local-data/include/FountainGuides.inc")
+#include "../local-data/include/FountainGuides.inc"
+#else
+    constexpr std::array<FountainGuide, 0> FountainGuides{};
+    constexpr std::array<int, 0> FairyOffering{};
+    constexpr int GreatFairyCount = 0;
+    constexpr int MalanyaOffering = 0;
+#endif
+
+    struct WallCard
+    {
+        uint32_t hash;
+        const char* placeEn;
+        const char* placeRu;
+        const char* breakEn;
+        const char* breakRu;
+        const char* revealEn;
+        const char* revealRu;
+    };
+
+#if __has_include("../local-data/include/WallCardsData.inc")
+#include "../local-data/include/WallCardsData.inc"
+#else
+    constexpr std::array<WallCard, 0> WallCards{};
+#endif
+
+    struct CampRankLabel
+    {
+        int kind;
+        const char* english;
+        const char* russian;
+    };
+
+    struct CampMember
+    {
+        const char* english;
+        const char* russian;
+        int kind;
+        bool scales;
+        bool ranksUp;
+        int count;
+    };
+
+    struct CampCard
+    {
+        uint32_t hash;
+        const char* placeEn;
+        const char* placeRu;
+        const char* unlockEn;
+        const char* unlockRu;
+        int firstMember;
+        int types;
+    };
+
+#if __has_include("../local-data/include/CampCardsData.inc")
+#include "../local-data/include/CampCardsData.inc"
+#else
+    constexpr std::array<CampCard, 0> CampCards{};
+    constexpr std::array<CampRankLabel, 0> CampRankLabels{};
+    constexpr std::array<CampMember, 0> CampMembers{};
+#endif
+
+    const CampCard* FindCampCard(uint32_t hash)
+    {
+        if (std::begin(CampCards) == std::end(CampCards))
+            return nullptr;
+        const auto end = std::end(CampCards);
+        const auto card = std::lower_bound(std::begin(CampCards), end, hash,
+            [](const CampCard& entry, uint32_t key) { return entry.hash < key; });
+        return card != end && card->hash == hash ? card : nullptr;
+    }
+
+    const char* CampMemberName(const CampMember& member, bool russian, float enemyLevel, bool masterMode)
+    {
+        if (member.kind >= 0)
+        {
+            const int kind = Data::EnemyKindAt(member.kind, member.scales, member.ranksUp, enemyLevel, masterMode);
+            for (const CampRankLabel& label : CampRankLabels)
+                if (label.kind == kind)
+                    return russian ? label.russian : label.english;
+        }
+        return russian ? member.russian : member.english;
+    }
+
+    std::string CampRoster(const CampCard& card, bool russian)
+    {
+        std::vector<std::pair<std::string, int>> groups;
+        for (int i = 0; i < card.types; ++i)
+        {
+            const CampMember& member = CampMembers[card.firstMember + i];
+            const char* label = CampMemberName(member, russian, SavefileIO::CurrentState.enemyLevel, Map::m_LoadMasterMode);
+            auto group = std::find_if(groups.begin(), groups.end(), [&](const auto& entry) { return entry.first == label; });
+            if (group == groups.end())
+                groups.emplace_back(label, member.count);
+            else
+                group->second += member.count;
+        }
+        std::string result;
+        for (const auto& group : groups)
+        {
+            if (!result.empty())
+                result += " · ";
+            result += group.first;
+            if (group.second > 1)
+                result += " ×" + std::to_string(group.second);
+        }
+        return result;
+    }
+
+    const WallCard* FindWallCard(uint32_t hash)
+    {
+        if (std::begin(WallCards) == std::end(WallCards))
+            return nullptr;
+        const auto end = std::end(WallCards);
+        const auto card = std::lower_bound(std::begin(WallCards), end, hash,
+            [](const WallCard& entry, uint32_t key) { return entry.hash < key; });
+        return card != end && card->hash == hash ? card : nullptr;
+    }
+
+    const FountainGuide* FindFountainGuide(uint32_t hash)
+    {
+        for (const FountainGuide& guide : FountainGuides)
+            if (guide.hash == hash)
+                return &guide;
+        return nullptr;
+    }
+
+    int NextFairyOffering()
+    {
+        if (GreatFairyCount == 0)
+            return 0;
+        const int opened = std::count_if(std::begin(FountainGuides), std::begin(FountainGuides) + GreatFairyCount,
+            [](const FountainGuide& guide) { return SavefileIO::IsLocationStateDone(guide.hash); });
+        return opened < GreatFairyCount ? FairyOffering[opened] : 0;
+    }
+
+    std::string OfferingText(int value)
+    {
+        const auto locale = Localization::ActiveLanguage();
+        return LanguageCatalog::Format(locale, "map.fairyOffering",
+                                       {{"amount", LanguageCatalog::Integer(locale, value)}});
+    }
+
+    const TowerGuide* FindTowerGuide(uint32_t hash)
+    {
+        for (const TowerGuide& guide : TowerGuides)
+            if (guide.hash == hash)
+                return &guide;
+        return nullptr;
+    }
+}
 
 #ifdef COMPANION_LOG_CARDS
 int ObjectInfo::s_ForceStep = -99;
@@ -108,6 +294,11 @@ void ObjectInfo::Render()
     using Localization::Text;
     const bool found = m_Found && *m_Found;
     const bool isShrine = m_Type == Data::ObjectType::Shrine || m_Type == Data::ObjectType::DLCShrine;
+    const bool russian = Localization::IsRussian();
+    const CampCard* camp = m_Chest != nullptr && (m_Chest->flags & Data::ChestEnemyCamp)
+        ? FindCampCard(m_CompletionHash) : nullptr;
+    const FountainGuide* fountain = m_Type == Data::ObjectType::GreatFairy ? FindFountainGuide(m_CompletionHash) : nullptr;
+    const bool horseGod = fountain && fountain == &FountainGuides[GreatFairyCount];
 
     const size_t mark = Ui::CardBegin();
     // The title of a chest is its group, which the legend shows as one category; that of a quest, its kind
@@ -124,6 +315,7 @@ void ObjectInfo::Render()
     const int questStep = m_Quest != nullptr ? QuestMap::CurrentStep(*m_Quest, isSet) : -1;
 #endif
     const std::string& title = m_Quest != nullptr ? questTitle
+        : fountain != nullptr ? LocalizedMap::Location(m_CompletionHash, m_Name)
         : m_Type == Data::ObjectType::SpecialChest && m_Chest != nullptr
         ? Localization::Get(static_cast<Text>(static_cast<int>(Text::ArmorChests) +
                                               static_cast<int>(Data::GroupOf(m_Chest->contents))))
@@ -135,14 +327,20 @@ void ObjectInfo::Render()
         ? Data::FindBossType(m_CompletionHash, Map::m_LoadMasterMode) : Data::BossType::Count;
     // So is a Lynel's.
     const Data::Lynel* lynel = m_Type == Data::ObjectType::Lynel ? Data::FindLynel(m_CompletionHash) : nullptr;
-    const std::string name = m_Chest != nullptr && m_Chest->item < Data::ChestItemNamesCount
-        ? std::string(Data::ChestItemNames[m_Chest->item])
+    std::string name = m_Chest != nullptr && m_Chest->item < Data::ChestItemNamesCount
+        ? std::string(LocalizedMap::Chest(m_Chest->item))
+        : fountain != nullptr ? (russian ? fountain->residentRu : fountain->residentEn)
         : boss != Data::BossType::Count
         ? Localization::Get(static_cast<Text>(static_cast<int>(Text::RedHinox) + static_cast<int>(boss)))
         : lynel != nullptr
         ? Localization::Get(static_cast<Text>(
               static_cast<int>(Text::RedLynel) +
-              static_cast<int>(Data::LynelTypeAt(*lynel, SavefileIO::CurrentState.enemyLevel, Map::m_LoadMasterMode)))) : m_Name;
+              static_cast<int>(Data::LynelTypeAt(*lynel, SavefileIO::CurrentState.enemyLevel, Map::m_LoadMasterMode))))
+        : isShrine ? LocalizedMap::Shrine(m_CompletionHash, m_Name)
+        : m_Type == Data::ObjectType::Location || m_Type == Data::ObjectType::Tower || m_Type == Data::ObjectType::GreatFairy
+        ? LocalizedMap::Location(m_CompletionHash, m_Name) : m_Name;
+    if ((boss != Data::BossType::Count || lynel != nullptr) && name == title)
+        name.clear();
     // In the block the name is in the header, under the type; in the column, under the header
     float top = Ui::CardBlock ? Ui::CardHeaderNamed(m_Icon, 40.0f, title, name, Map::NearestRankText())
                               : Ui::CardHeader(m_Icon, 40.0f, title, Map::NearestRankText());
@@ -156,10 +354,9 @@ void ObjectInfo::Render()
     else if (!Ui::CardBlock && !name.empty())
         top = Ui::Paragraph(top, name, 0.50f, Ui::Colors::Gold) - 6.0f;
     // A shrine's trial, under its name as at its entrance (0.2.5, shrines.txt)
-    if (isShrine)
-        if (const ShrineTexts::Entry* texts = ShrineTexts::Find(m_CompletionHash))
-            if (!texts->trial.empty())
-                top = Ui::Paragraph(top + 2.0f, texts->trial, Ui::CardText, Ui::Colors::Text) - 4.0f;
+    const ShrineTexts::Entry* shrineText = isShrine ? ShrineTexts::Find(m_CompletionHash) : nullptr;
+    if (shrineText != nullptr && !shrineText->trial.empty())
+        top = Ui::Paragraph(top + 2.0f, shrineText->trial, Ui::CardText, Ui::Colors::Text) - 4.0f;
 
     if ((m_Chest != nullptr && (m_Chest->flags & Data::ChestMasterModeOnly)) || (lynel != nullptr && lynel->masterMode))
         top = Ui::MasterModeRow(top);
@@ -233,9 +430,6 @@ void ObjectInfo::Render()
     }
     else if (m_Type == Data::ObjectType::GreatFairy)
     {
-        // The spring of the horse god says so (it is not a fairy)
-        static const uint32_t spring = ShrineFlags::Crc32("Location_MaronSpring");
-        const bool horseGod = m_CompletionHash == spring;
         if (found)
             top = Ui::StatusRow(top, Localization::Get(horseGod ? Text::HorseGodAwake : Text::FairyAwake), Ui::Colors::Good);
         else if (horseGod)
@@ -258,9 +452,87 @@ void ObjectInfo::Render()
         top = Ui::StatusRow(top, Localization::Get(done), Ui::Colors::Good);
     }
 
+    if (fountain != nullptr)
+    {
+        const char* place = russian ? fountain->placeRu : fountain->placeEn;
+        top = Ui::Paragraph(top - 2.0f, place, Ui::CardText, Ui::Colors::TextDim);
+        const int offering = found ? 0 : horseGod ? MalanyaOffering : NextFairyOffering();
+        if (offering > 0)
+            top = Ui::Note(top, OfferingText(offering));
+        if (horseGod)
+            top = Ui::Paragraph(top - 2.0f, Localization::Get(Localization::Text::MalanyaRevival), Ui::CardSmall, Ui::Colors::TextDim);
+        else if (!found)
+            top = Ui::Paragraph(top - 2.0f, Localization::Get(Localization::Text::FairyOfferingRule),
+                                Ui::CardSmall, Ui::Colors::TextDim);
+#ifdef COMPANION_LOG_CARDS
+        if (s_ForceNote)
+            std::printf("FOUNTAINCARD\t%08x\t%d\t%d\t%s\t%s\t%s\n", m_CompletionHash, found, offering,
+                        title.c_str(), name.c_str(), place);
+#endif
+    }
+
+    const WallCard* wall = m_Type == Data::ObjectType::BreakableWall ? FindWallCard(m_CompletionHash) : nullptr;
+    if (wall != nullptr)
+    {
+        const char* place = russian ? wall->placeRu : wall->placeEn;
+        const char* how = russian ? wall->breakRu : wall->breakEn;
+        const char* reveal = russian ? wall->revealRu : wall->revealEn;
+        top = Ui::Paragraph(top - 2.0f, place, Ui::CardText, Ui::Colors::TextDim);
+        if (!found)
+            top = Ui::Note(top, how);
+        top = Ui::Paragraph(top - 2.0f, reveal, Ui::CardText, Ui::Colors::Text);
+#ifdef COMPANION_LOG_CARDS
+        if (s_ForceNote)
+            std::printf("WALLCARD\t%08x\t%d\t%s\t%s\t%s\n", m_CompletionHash, found, place, how, reveal);
+#endif
+    }
+
+    const TowerGuide* tower = m_Type == Data::ObjectType::Tower ? FindTowerGuide(m_CompletionHash) : nullptr;
+    if (tower != nullptr)
+    {
+        const char* place = russian ? tower->placeRu : tower->placeEn;
+        const char* ascent = russian ? tower->ascentRu : tower->ascentEn;
+        top = Ui::Paragraph(top - 2.0f, place, Ui::CardText, Ui::Colors::TextDim);
+        top = Ui::Note(top, ascent);
+#ifdef COMPANION_LOG_CARDS
+        if (s_ForceNote)
+            std::printf("TOWERCARD\t%08x\t%d\t%s\t%s\t%s\n", m_CompletionHash, found, name.c_str(), place, ascent);
+#endif
+    }
+
     // zayr39: what to do to get to it, while it is missing. A chest that a flag makes says so only until it is there.
-    const auto toDo = [&](Text text) { top = Ui::Note(top, Localization::Get(text)); };
-    if (m_Chest != nullptr && !found)
+    const auto toDo = [&](Text text) {
+        const std::string& note = Localization::Get(text);
+        top = Ui::Note(top, note);
+#ifdef COMPANION_LOG_CARDS
+        if (s_ForceNote && m_Chest != nullptr)
+            std::printf("CHESTHINT\t%08x\t%d\t%s\n", m_CompletionHash, static_cast<int>(m_Type), note.c_str());
+#endif
+    };
+#ifdef COMPANION_LOG_CARDS
+    if (s_ForceNote && m_Chest != nullptr)
+        std::printf("CHESTCARD\t%08x\t%d\t%s\t%s\n", m_CompletionHash, static_cast<int>(m_Type),
+                    found ? "done" : "missing", name.c_str());
+#endif
+    if (camp != nullptr)
+    {
+        const char* place = russian ? camp->placeRu : camp->placeEn;
+        const char* unlock = russian ? camp->unlockRu : camp->unlockEn;
+        const std::string roster = CampRoster(*camp, russian);
+        top = Ui::Paragraph(top - 2.0f, place, Ui::CardText, Ui::Colors::TextDim);
+        top = Ui::Paragraph(top - 4.0f, (Localization::Get(Localization::Text::CampEnemies)) + roster, Ui::CardText, Ui::Colors::Text);
+        if (!found)
+            top = Ui::Note(top, unlock);
+#ifdef COMPANION_LOG_CARDS
+        if (s_ForceNote)
+            std::printf("CAMPCARD\t%08x\t%d\t%s\t%s\t%s\t%s\t%.8f\t%d\n", m_CompletionHash, found,
+                        name.c_str(), place, unlock, roster.c_str(), SavefileIO::CurrentState.enemyLevel,
+                        Map::m_LoadMasterMode);
+        if (s_ForceNote && !found)
+            std::printf("CHESTHINT\t%08x\t%d\t%s\n", m_CompletionHash, static_cast<int>(m_Type), unlock);
+#endif
+    }
+    else if (m_Chest != nullptr && !found)
     {
         const Data::ChestNote* note = Data::FindChestNote(m_Chest->hash);
         if (m_Chest->flags & Data::ChestEnemyCamp)
@@ -288,14 +560,27 @@ void ObjectInfo::Render()
         for (const QuestMap::Entry& entry : QuestMap::Entries())
             if (hidden->quest != 0 && entry.startHash == hidden->quest)
                 quest = &entry.name;
-        if (quest != nullptr)
-            top = Ui::Note(top, Localization::Get(Text::ShrineHiddenQuest) + *quest);
-        else
-            toDo(hidden->how == Data::HiddenHow::Ice             ? Text::ShrineIce
-                 : hidden->how == Data::HiddenHow::Torches       ? Text::ShrineHiddenTorches
-                 : hidden->how == Data::HiddenHow::LuminousStone ? Text::ShrineHiddenLuminous
-                                                                 : Text::ShrineHiddenSomeQuest);
+        static const uint32_t castleHarbor = ShrineFlags::Crc32("CastleHarbor_DungeonAppear");
+        const Text hint = hidden->how == Data::HiddenHow::Ice             ? Text::ShrineIce
+                        : hidden->how == Data::HiddenHow::Brazier || hidden->flag == castleHarbor
+                                                                         ? Text::ShrineHiddenBrazier
+                        : hidden->how == Data::HiddenHow::Torches         ? Text::ShrineHiddenTorches
+                        : hidden->how == Data::HiddenHow::LuminousStone  ? Text::ShrineHiddenLuminous
+                                                                         : Text::ShrineHiddenSomeQuest;
+        const std::string note = quest != nullptr
+            ? Localization::Get(Text::ShrineHiddenQuest) + *quest
+            : Localization::Get(hint);
+        top = Ui::Note(top, note);
+#ifdef COMPANION_LOG_CARDS
+        if (forceNote)
+            std::printf("SHRINEHINT\t%08x\t%s\n", m_CompletionHash, note.c_str());
+#endif
     }
+#ifdef COMPANION_LOG_CARDS
+    if (isShrine && forceNote)
+        std::printf("SHRINETEXT\t%08x\t%s\t%s\t%s\n", m_CompletionHash, found ? "done" : "missing",
+                    name.c_str(), shrineText != nullptr ? shrineText->trial.c_str() : "");
+#endif
     // The weapons hanging from a Hinox, as they are at the world's level now (0.2.14)
     const Data::HinoxNecklace* necklace = m_Type == Data::ObjectType::Hinox && !found
         ? Data::FindHinoxNecklace(m_CompletionHash) : nullptr;
@@ -306,7 +591,18 @@ void ObjectInfo::Render()
     SetWeapons(weapons);
     for (int i = 0; i < Data::HinoxMostWeapons; ++i)
         if (weapons[i] >= 0)
-            top = Ui::PictureRow(m_WeaponPictures[i], top, Data::HinoxWeaponTable[weapons[i]].name);
+            top = Ui::PictureRow(m_WeaponPictures[i], top, LocalizedMap::HinoxWeapon(weapons[i]));
+#ifdef COMPANION_LOG_CARDS
+    if (s_ForceNote && (boss != Data::BossType::Count || lynel != nullptr || m_Type == Data::ObjectType::Molduga))
+    {
+        std::printf("ENEMYCARD\t%08x\t%s\t%s", m_CompletionHash, found ? "done" : "missing",
+                    name.empty() ? title.c_str() : name.c_str());
+        for (int weapon : weapons)
+            if (weapon >= 0)
+                std::printf("\t%s", LocalizedMap::HinoxWeapon(weapon));
+        std::printf("\n");
+    }
+#endif
 #endif
 
     // What finishing a quest gives, where known for sure: side quests only (0.2.5, quests.txt version 3). Under the

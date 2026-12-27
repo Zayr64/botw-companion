@@ -77,18 +77,6 @@ namespace
         return Cook(data, hashes, n, bonus);
     }
 
-    std::vector<std::string> ByDisplay(const CookData& data, const std::vector<std::string>& displays)
-    {
-        std::vector<std::string> out;
-        for (const std::string& d : displays)
-        {
-            const Actor* a = data.FindActorByDisplayName(d.c_str());
-            Check(a != nullptr, "no actor named " + d);
-            out.push_back(a ? a->name : "");
-        }
-        return out;
-    }
-
     std::string Describe(const CookData& data, const CookResult& r)
     {
         char dish[96];
@@ -104,32 +92,30 @@ namespace
     void KnownDishes(const CookData& data)
     {
         // One Acorn: 3 x 1.5 = 4 -> 10, capped at its buying price.
-        const Actor* acorn = data.FindActorByDisplayName("Acorn");
-        CookResult r = CookNames(data, ByDisplay(data, {"Acorn"}));
+        const Actor* acorn = data.FindActorByName("Item_Fruit_K");
+        CookResult r = CookNames(data, {"Item_Fruit_K"});
         Check(acorn && r.price == acorn->buyingPrice, "one Acorn sells for its buying price: " + Describe(data, r));
 
         // The best-known money pot: 4 Lynel Guts + Energetic Rhino Beetle = 2330.
-        r = CookNames(data, ByDisplay(data, {"Lynel Guts", "Lynel Guts", "Lynel Guts", "Lynel Guts",
-                                             "Energetic Rhino Beetle"}));
+        r = CookNames(data, {"Item_Enemy_14", "Item_Enemy_14", "Item_Enemy_14", "Item_Enemy_14", "Animal_Insect_AA"});
         Check(r.price == 2330 && !r.failure, "4 Lynel Guts + Energetic Rhino Beetle = 2330: " + Describe(data, r));
 
         // Ore makes Rock-Hard Food, worth 2 and 1 quarter heart.
-        r = CookNames(data, ByDisplay(data, {"Apple", "Amber"}));
+        r = CookNames(data, {"Item_Fruit_A", "Item_Ore_F"});
         Check(r.failure && r.price == 2 && r.life == 1, "Apple + Amber is Rock-Hard Food: " + Describe(data, r));
 
         // Monster part with no critter: Dubious Food.
-        r = CookNames(data, ByDisplay(data, {"Apple", "Bokoblin Horn"}));
+        r = CookNames(data, {"Item_Fruit_A", "Item_Enemy_00"});
         Check(r.failure && r.price == 2 && r.life == 4, "Apple + Bokoblin Horn is Dubious Food: " + Describe(data, r));
 
         // 5 Raw Gourmet Meat: 30 hearts, price 490.
-        r = CookNames(data, ByDisplay(data, {"Raw Gourmet Meat", "Raw Gourmet Meat", "Raw Gourmet Meat",
-                                             "Raw Gourmet Meat", "Raw Gourmet Meat"}));
+        r = CookNames(data, {"Item_Meat_11", "Item_Meat_11", "Item_Meat_11", "Item_Meat_11", "Item_Meat_11"});
         Check(r.life == 120 && r.price == 490, "5 Raw Gourmet Meat: " + Describe(data, r));
 
         // A critical success on a timed effect can add a level, 3 hearts or 5:00.
-        r = CookNames(data, ByDisplay(data, {"Mighty Bananas"}));
+        r = CookNames(data, {"Item_Fruit_H"});
         Check(r.critBonuses == 7, "Mighty Bananas: any of the three critical bonuses: " + Describe(data, r));
-        CookResult t = CookNames(data, ByDisplay(data, {"Mighty Bananas"}), CritBonus::Time);
+        CookResult t = CookNames(data, {"Item_Fruit_H"}, CritBonus::Time);
         Check(t.time == r.time + 300 && t.crit, "critical time bonus adds 5:00: " + Describe(data, t));
     }
 
@@ -190,8 +176,8 @@ namespace
 
     void SearchAndSale(const CookData& data)
     {
-        const Actor* banana = data.FindActorByDisplayName("Mighty Bananas");
-        const Actor* apple = data.FindActorByDisplayName("Apple");
+        const Actor* banana = data.FindActorByName("Item_Fruit_H");
+        const Actor* apple = data.FindActorByName("Item_Fruit_A");
         if (!banana || !apple)
         {
             Check(false, "Mighty Bananas and Apple in the data");
@@ -228,8 +214,8 @@ namespace
         Check(far.found && !far.reached && far.dish.result.life == most.best.result.life,
               "nothing reaches 100 hearts: the most hearts instead");
 
-        const Actor* critter = data.FindActorByDisplayName("Summerwing Butterfly");
-        const Actor* talon = data.FindActorByDisplayName("Lizalfos Talon");
+        const Actor* critter = data.FindActorByName("Animal_Insect_Q");
+        const Actor* talon = data.FindActorByName("Item_Enemy_04");
         if (!critter || !talon)
         {
             Check(false, "Summerwing Butterfly and Lizalfos Talon in the data");
@@ -264,7 +250,7 @@ namespace
               "seven apples in two pots, the fairies not sold: " + std::to_string(applePots));
         // Rock Salt as the fifth item: eight apples and two salts are two pots of four and the salt (one pot of four
         // alone would sell for less than five apples and three raw: the plan looks a few pots ahead)
-        const Actor* salt = data.FindActorByDisplayName("Rock Salt");
+        const Actor* salt = data.FindActorByName("Item_Ore_H");
         if (!salt)
         {
             Check(false, "Rock Salt in the data");
@@ -297,7 +283,7 @@ namespace
               "two apples kept for a dish, five cooked");
 
         // A critter that makes yellow hearts stays out of the pots when the plan is asked to keep it.
-        const Actor* lizard = data.FindActorByDisplayName("Hearty Lizard");
+        const Actor* lizard = data.FindActorByName("Animal_Insect_M");
         if (!lizard)
         {
             Check(false, "Hearty Lizard in the data");

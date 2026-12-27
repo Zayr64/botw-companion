@@ -184,7 +184,7 @@ namespace Compendium
                 if (inPouch(p.levels[level]))
                     p.now = std::max(p.now, level);
             }
-            // Only the other first level in the pouch: the piece is there, but the next level is made from this one
+            // The borrowed pair counts as collected, but upgrading requires the permanent pair.
             bool onlyFirstToo = false;
             if (p.firstToo)
             {
@@ -200,14 +200,14 @@ namespace Compendium
             p.ever = std::max(p.ever, p.now);
             if (p.now < 0)
                 p.state = p.ever >= 0 ? ArmorState::NotCarried : ArmorState::Missing;
+            else if (onlyFirstToo)
+                p.state = ArmorState::Borrowed;
             else if (p.now == p.MaxStars())
                 p.state = ArmorState::Complete;
             else
             {
                 const ArmorEntry& next = *p.levels[p.now + 1];
-                p.state = next.star - 1 > fairies ? ArmorState::NeedsFairy
-                          : onlyFirstToo         ? ArmorState::Short
-                                                 : ArmorState::UpgradeNow;
+                p.state = next.star - 1 > fairies ? ArmorState::NeedsFairy : ArmorState::UpgradeNow;
                 for (int k = 0; k < next.ingredientCount && p.state == ArmorState::UpgradeNow; k++)
                     if (!data.FindArmor(next.ingredients[k]) && have[next.ingredients[k]] < next.amounts[k])
                         p.state = ArmorState::Short;

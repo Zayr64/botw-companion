@@ -109,7 +109,7 @@ namespace
             return Ui::TextWidth(glyphs, GlyphScale());
         if (button.size() == 1)
             return 24.0f;
-        return Ui::TextWidth(button, 0.28f) + 14.0f;
+        return Ui::TextWidth(SwitchStyle::ButtonCaption(button), 0.28f) + 14.0f;
     }
 
     // One button cap with its left edge at x, centred on centerY.
@@ -143,7 +143,8 @@ namespace
             return;
         }
         shapes.AddRoundedRect(x, centerY - 11.0f, x + width, centerY + 11.0f, 7.0f, CapColor);
-        Ui::Text(button, glm::vec2(x + width * 0.5f, centerY - CapHeightPerScale * 0.28f * 0.5f), 0.28f, CapTextColor, ALIGN_CENTER);
+        Ui::Text(SwitchStyle::ButtonCaption(button), glm::vec2(x + width * 0.5f, centerY - CapHeightPerScale * 0.28f * 0.5f),
+                 0.28f, CapTextColor, ALIGN_CENTER);
     }
 }
 

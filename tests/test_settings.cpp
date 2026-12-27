@@ -64,6 +64,43 @@ int main()
     assert(lines[25] == "0" && lines[26] == "0"); // the enemy camps and the Lynels, off unless switched on
     assert(lines[27] == "1"); // the quests in progress, on unless switched off
 
+    // The optional navigation line follows all existing settings without changing the map format.
+    {
+        namespace Nav = CompanionNavigation;
+        SettingsIO::Settings withNavigation = expected;
+        int tab = Nav::MoveGroup(Nav::Map, 1, withNavigation.lastTabs);
+        assert(tab == Nav::Dishes);
+        tab = Nav::NextTab(Nav::NextTab(tab));
+        assert(tab == Nav::Sell);
+        Nav::Remember(tab, withNavigation.lastTabs);
+        tab = Nav::MoveGroup(tab, 1, withNavigation.lastTabs);
+        assert(tab == Nav::Armor);
+        Nav::Remember(Nav::NextTab(tab), withNavigation.lastTabs);
+        assert(Nav::MoveGroup(tab, -1, withNavigation.lastTabs) == Nav::Sell);
+        Nav::Remember(Nav::Npcs, withNavigation.lastTabs);
+        Nav::Remember(Nav::Memories, withNavigation.lastTabs);
+        assert(Nav::MoveGroup(Nav::Memories, 1, withNavigation.lastTabs) == Nav::Map);
+        assert(Nav::NextTab(Nav::Npcs) == Nav::Wildlife);
+
+        std::stringstream persisted;
+        assert(SettingsIO::Save(persisted, withNavigation));
+        SettingsIO::Settings restored;
+        assert(SettingsIO::Load(persisted, restored) == SettingsIO::LoadResult::Current);
+        assert(restored.lastTabs == withNavigation.lastTabs && restored.visible == actual.visible);
+
+        std::string base;
+        for (const std::string& line : lines)
+            base += line + "\n";
+        for (const char* invalid : {"COMPANION_TABS 0 4 2", "COMPANION_TABS 0 4 6 10 2",
+                                    "COMPANION_TABS 0 4 6 10 9 trailing"})
+        {
+            std::stringstream corrupt(base + invalid + "\n");
+            SettingsIO::Settings loaded;
+            assert(SettingsIO::Load(corrupt, loaded) == SettingsIO::LoadResult::Current);
+            assert(loaded.lastTabs == Nav::DefaultTabs && loaded.visible == actual.visible);
+        }
+    }
+
     // The file of a release before the quests in progress had their own entry (up to Companion 0.2.4) ends one line
     // earlier: they show as the quests did, on or off.
     for (int quests = 0; quests < 2; ++quests)

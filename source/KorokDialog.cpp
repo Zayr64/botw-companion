@@ -8,6 +8,7 @@
 #include "MapObject.hpp"
 #include "SavefileIO.h"
 #include "Localization.h"
+#include "LocalizedMap.h"
 #include "Ui.h"
 
 #ifdef COMPANION_LOG_CARDS
@@ -98,7 +99,7 @@ void KorokDialog::SetOpen(bool open)
 void KorokDialog::SetSeed(int seed, int korokIndex)
 {
     m_Seed = seed;
-    m_Text = Data::KorokInfos.at(seed).text;
+    m_Text = LocalizedMap::KorokHint(seed, Data::KorokInfos.at(seed).text);
     m_KorokIndex = korokIndex;
 
     // Set image

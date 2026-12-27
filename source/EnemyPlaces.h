@@ -34,11 +34,15 @@ namespace Data
 
     // The kind of an enemy at this enemy level, as ksys::eco::LevelSensor::scaleActor picks it and, in Master Mode, as
     // uking::aoc::HardModeManager::rankUpEnemy changes it after that (zeldaret/botw).
+    inline int EnemyKindAt(int kind, bool scales, bool ranksUp, float enemyLevel, bool masterMode)
+    {
+        while (scales && EnemyKinds[kind].next >= 0 && enemyLevel > EnemyKinds[kind].until)
+            kind = EnemyKinds[kind].next;
+        return masterMode && ranksUp && EnemyKinds[kind].above >= 0 ? EnemyKinds[kind].above : kind;
+    }
+
     inline int EnemyKindAt(const EnemyPlace& place, float enemyLevel, bool masterMode)
     {
-        int kind = place.kind;
-        while (place.scales && EnemyKinds[kind].next >= 0 && enemyLevel > EnemyKinds[kind].until)
-            kind = EnemyKinds[kind].next;
-        return masterMode && place.ranksUp && EnemyKinds[kind].above >= 0 ? EnemyKinds[kind].above : kind;
+        return EnemyKindAt(place.kind, place.scales, place.ranksUp, enemyLevel, masterMode);
     }
 }

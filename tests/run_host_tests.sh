@@ -53,6 +53,8 @@ fi
 /tmp/test_localization
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_language_catalog.cpp source/LanguageCatalog.cpp -o /tmp/test_language_catalog
 /tmp/test_language_catalog
+"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource -Icompendium/app -Icompendium/source tests/test_localized_message_styles.cpp source/Localization.cpp source/LanguageCatalog.cpp compendium/app/CompendiumText.cpp compendium/source/Cook.cpp compendium/source/CookData.cpp -o /tmp/test_localized_message_styles
+/tmp/test_localized_message_styles
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_image_viewer_layout.cpp source/ImageViewerLayout.cpp -o /tmp/test_image_viewer_layout
 /tmp/test_image_viewer_layout
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_map_completion.cpp source/MapCompletion.cpp -o /tmp/test_map_completion

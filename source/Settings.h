@@ -3,6 +3,7 @@
 #include <array>
 #include <iosfwd>
 
+#include "CompanionNavigation.h"
 #include "LegendCategories.h"
 
 namespace SettingsIO
@@ -57,6 +58,7 @@ namespace SettingsIO
                                                     false, false, true, true, true, true, true, false, false, true}};
         int showMode = 0;  // Kept in the file format for older releases; the app shows only what is missing.
         int language = -1; // Kept in the file format for older releases; the app is English only.
+        CompanionNavigation::LastTabs lastTabs = CompanionNavigation::DefaultTabs;
     };
 
     enum class LoadResult

@@ -122,6 +122,11 @@ namespace Icons
         return std::string(Folder) + "items/" + actor + ".png";
     }
 
+    void Wildlife(const std::string& actor, float x, float top, float size)
+    {
+        Queue(std::string(Folder) + "wildlife/" + actor + ".jpg", x, top, size, glm::vec4(1.0f));
+    }
+
     void Ui(const std::string& name, float x, float top, float size, const glm::vec4& tint)
     {
         Queue(std::string(Folder) + "ui/" + name + ".png", x, top, size, tint);

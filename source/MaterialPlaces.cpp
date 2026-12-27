@@ -6,6 +6,12 @@
 
 namespace
 {
+#if __has_include("../local-data/include/TreasureMapSources.inc")
+    constexpr Data::MaterialSource TreasureSources[] = {
+#include "../local-data/include/TreasureMapSources.inc"
+    };
+#endif
+
     int Find(const Data::MaterialSource* table, int size, uint32_t item, const Data::MaterialSource*& first)
     {
         const Data::MaterialSource* const end = table + size;
@@ -20,8 +26,16 @@ namespace
 
 int Data::SourcesOf(uint32_t item, const MaterialSource*& first, bool masterMode)
 {
-    const int count = masterMode ? Find(MasterModeSources, MasterModeSourcesCount, item, first) : 0;
-    return count > 0 ? count : Find(MaterialSources, MaterialSourcesCount, item, first);
+    if (masterMode)
+        if (const int count = Find(MasterModeSources, MasterModeSourcesCount, item, first))
+            return count;
+    if (const int count = Find(MaterialSources, MaterialSourcesCount, item, first))
+        return count;
+#if __has_include("../local-data/include/TreasureMapSources.inc")
+    return Find(TreasureSources, sizeof(TreasureSources) / sizeof(*TreasureSources), item, first);
+#else
+    return 0;
+#endif
 }
 
 std::vector<Data::PlaceCluster> Data::ClusterPlaces(const PlacePoint* points, int count, float radius)

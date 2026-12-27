@@ -34,13 +34,13 @@ namespace Compendium
         int pointCount = 0; // where on the map, nearest Link first when the app goes there
         float x[MaxSourcePoints] = {};
         float z[MaxSourcePoints] = {};
-        char text[ArmorTextLength] = {}; // "who · where", in English
+        char text[ArmorTextLength] = {}; // Localized "who · where"
     };
 
     struct ArmorEffect
     {
         uint32_t piece = 0;
-        char text[64] = {};
+        char text[ArmorTextLength] = {};
     };
 
     // The ARMORSRC and ARMORFX lines of cook-data.txt (compendium/tools/armor_sources.py). A file without them loads:
@@ -64,6 +64,7 @@ namespace Compendium
         Missing,    // never had
         NotCarried, // had (its IsGet_ flag), not in the pouch now
         Complete,   // in the pouch at its top level, or a piece with no upgrades
+        Borrowed,   // only the borrowed Snow Boots are in the pouch
         Count,
     };
 

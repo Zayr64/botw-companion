@@ -172,6 +172,25 @@ def extend(romfs, cook_data, base):
             groups.append(group)
         sources[item].append(index[group])
 
+    # Refine inherited source groups with the same local placements used for
+    # the new entries. Decayed, fixed Guardians do not drop cores.
+    core_locations = sorted({point for name, placements in units.items()
+                             if re.fullmatch(r"Enemy_Guardian_(?:A(?!_Fixed)|[BC])(?:_\w+)?", name)
+                             for point, sale, _ in placements if not sale})
+    for item in ("Item_Enemy_30", "Item_Enemy_31"):
+        if core_locations and sources[item]:
+            sources[item] = [i for i in sources[item] if groups[i][0] != "Guardians"]
+            add(item, "Guardians that drop cores", "Points", core_locations)
+            sources[item].insert(0, sources[item].pop())
+
+    guts = "Item_Enemy_33"
+    if sources[guts]:
+        group = sources[guts][0]
+        label, kind, locations = groups[group]
+        if label == "Hinoxes" and locations:
+            add(guts, "Hinoxes and Stalnoxes", kind, locations)
+            sources[guts][0] = sources[guts].pop()
+
     for item in sorted(missing):
         places = by_item[item]
         for label in ("In the wild", "Animals", "Ore deposits", "Silver Lynels", "Shops"):

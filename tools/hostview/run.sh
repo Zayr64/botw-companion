@@ -44,6 +44,11 @@ if [[ -n "${HOSTVIEW_COMPANION_DIR:-}" ]]; then
     mkdir -p "$RUN/sdmc:/switch/botw-companion"
     cp -r "$HOSTVIEW_COMPANION_DIR"/. "$RUN/sdmc:/switch/botw-companion/"
 fi
+# Optional test fixture; never modifies the caller's SD directory.
+if [[ -n "${HOSTVIEW_LANGUAGE_FILE:-}" ]]; then
+    mkdir -p "$RUN/sdmc:/switch/botw-companion"
+    printf '%s\n' "$HOSTVIEW_LANGUAGE_FILE" > "$RUN/sdmc:/switch/botw-companion/language.txt"
+fi
 case "$MODE" in
     closed)
         ln -s "$SAVE" "$RUN/save:" ;;
@@ -72,4 +77,5 @@ fi
 cp "$APPDIR/log.txt" "$OUTDIR/log-${TAG:-$MODE}.txt" 2>/dev/null || true
 cp "$RUN/sdmc:/switch/botw-companion/log.txt" "$OUTDIR/log-companion-${TAG:-$MODE}.txt" 2>/dev/null || true
 cp "$RUN/sdmc:/switch/botw-companion/settings.txt" "$OUTDIR/settings-companion-${TAG:-$MODE}.txt" 2>/dev/null || true
+cp "$RUN/sdmc:/switch/botw-companion/language.txt" "$OUTDIR/language.txt" 2>/dev/null || true
 echo "screenshots: $(grep -c 'hostview: wrote' "$LOG" || true)   working folder: $RUN"

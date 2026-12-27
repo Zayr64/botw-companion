@@ -124,8 +124,7 @@ namespace Compendium
         uint32_t what = 0;
         uint32_t item = 0;
         int32_t amount = 0;
-        int fromStar = 0; // armor: the stars of the first and the last step that take it (0: making the piece)
-        int toStar = 0;
+        uint8_t stages = 0; // Bit 0 is crafting the piece. Bits 1 to 4 are the exact upgrade stages.
     };
     constexpr int MaxMaterialUses = 2048;
 

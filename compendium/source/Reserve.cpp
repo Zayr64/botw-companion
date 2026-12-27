@@ -249,14 +249,14 @@ namespace Compendium
         {
             if (amount <= 0 || !Material(plan, item))
                 return;
+            const uint8_t stage = star >= 0 && star <= FountainCount ? static_cast<uint8_t>(1u << star) : 0;
             for (int i = 0; i < plan.useCount; i++)
             {
                 MaterialUse& u = plan.uses[i];
                 if (u.tier == tier && u.what == what && u.item == item)
                 {
                     u.amount += amount;
-                    u.fromStar = star < u.fromStar ? star : u.fromStar;
-                    u.toStar = star > u.toStar ? star : u.toStar;
+                    u.stages |= stage;
                     return;
                 }
             }
@@ -267,7 +267,7 @@ namespace Compendium
                 u.what = what;
                 u.item = item;
                 u.amount = amount;
-                u.fromStar = u.toStar = star;
+                u.stages = stage;
             }
         }
 

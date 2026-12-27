@@ -191,13 +191,13 @@ namespace
         // What each one is for: the hood's two steps take Red Fruit together (stars 1 to 2)
         Check(plan.useCount == 9, "9 uses: " + std::to_string(plan.useCount));
         const MaterialUse* u = Use(plan, OwnedReachable, H("Armor_Hood_1"), "Fruit_Red");
-        Check(u && u->amount == 5 && u->fromStar == 1 && u->toStar == 2, "the hood's Red Fruit, stars 1 to 2");
+        Check(u && u->amount == 5 && u->stages == 0x06, "the hood's Red Fruit, stars 1 and 2");
         u = Use(plan, OwnedReachable, H("Armor_Belt_2"), "Herb_Quiet");
-        Check(u && u->amount == 2 && u->fromStar == 2 && u->toStar == 2, "the belt's Quiet Herb, star 2");
+        Check(u && u->amount == 2 && u->stages == 0x04, "the belt's Quiet Herb, star 2");
         u = Use(plan, ArmorNotOwned, H("Armor_Mask_1"), "Stone_Blue");
-        Check(u && u->amount == 2 && u->fromStar == 0, "the mask's stones, to make it");
+        Check(u && u->amount == 2 && u->stages == 0x01, "the mask's stones, to make it");
         u = Use(plan, ArmorNotOwned, H("Armor_Coat_1"), "Herb_Big");
-        Check(u && u->amount == 4 && u->fromStar == 1, "the coat's herbs, star 1");
+        Check(u && u->amount == 4 && u->stages == 0x02, "the coat's herbs, star 1");
         u = Use(plan, Crafted, H("Weapon_Blade_1"), "Part_Fang");
         Check(u && u->amount == 2, "the blade's fangs");
         u = Use(plan, Quests, 0, "Fruit_Red");

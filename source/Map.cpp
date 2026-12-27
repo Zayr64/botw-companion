@@ -25,6 +25,7 @@
 #include "ObjectModel.h"
 #include "Log.h"
 #include "Localization.h"
+#include "LocalizedMap.h"
 #include "ShrineFlags.h"
 #include "ShrineTexts.h"
 #include "ManualProgress.h"
@@ -134,6 +135,13 @@ namespace
         return context;
     }
 
+    void FlushManualProgress()
+    {
+        ManualProgress::Flush();
+        if (!ManualProgress::LastMessage().empty())
+            Log(ManualProgress::LastMessage());
+    }
+
     // A save read with the game closed and the flags of the running game are the truth. A save backup
     // (game running, memory not readable) may be old: only then the marks made by hand count.
     bool ProgressIsCurrent()
@@ -220,7 +228,8 @@ namespace
         for (int i = 0; i < Data::KoroksCount; ++i)
             add(Data::ObjectType::Korok, Data::Koroks[i].hash, Map::m_Koroks[i].m_Position, noName, &Map::m_Koroks[i].m_Found, false, i);
         for (int i = 0; i < Data::ShrineCount; ++i)
-            add(Data::ObjectType::Shrine, Data::Shrines[i].hash, Map::m_Shrines[i].m_Position, Data::Shrines[i].displayName,
+            add(Data::ObjectType::Shrine, Data::Shrines[i].hash, Map::m_Shrines[i].m_Position,
+                LocalizedMap::Shrine(Data::Shrines[i].hash, Data::Shrines[i].displayName),
                 &Map::m_Shrines[i].m_Found, Map::m_Shrines[i].m_Pending);
         for (int i = 0; i < Data::DLCShrineCount; ++i)
         {
@@ -235,17 +244,20 @@ namespace
             add(Data::ObjectType::Talus, Data::Taluses[i].hash, Map::m_Taluses[i].m_Position, noName, &Map::m_Taluses[i].m_Found);
         for (int i = 0; i < Data::MoldugasCount; ++i)
             add(Data::ObjectType::Molduga, Data::Moldugas[i].hash, Map::m_Moldugas[i].m_Position, noName, &Map::m_Moldugas[i].m_Found);
-        for (int i = 0; i < Data::LocationsCount; ++i)
-            add(Data::ObjectType::Location, Data::Locations[i].hash, Map::m_Locations[i].m_Position,
-                Data::Locations[i].displayName, &Map::m_Locations[i].m_Found);
+        // A tower or fountain icon lies over a location pin. Its card takes priority at the same position.
         for (int i = 0; i < Map::TowerCount; ++i)
             if (Map::m_TowerLocations[i])
                 add(Data::ObjectType::Tower, Map::m_TowerLocations[i]->hash, Map::m_Towers[i].m_Position,
-                    Map::m_TowerLocations[i]->displayName, &Map::m_Towers[i].m_Found);
+                    LocalizedMap::Location(Map::m_TowerLocations[i]->hash, Map::m_TowerLocations[i]->displayName),
+                    &Map::m_Towers[i].m_Found);
         for (int i = 0; i < Map::FairyCount; ++i)
             if (Map::m_FairyLocations[i])
                 add(Data::ObjectType::GreatFairy, Map::m_FairyLocations[i]->hash, Map::m_Fairies[i].m_Position,
-                    Map::m_FairyLocations[i]->displayName, &Map::m_Fairies[i].m_Found);
+                    LocalizedMap::Location(Map::m_FairyLocations[i]->hash, Map::m_FairyLocations[i]->displayName),
+                    &Map::m_Fairies[i].m_Found);
+        for (int i = 0; i < Data::LocationsCount; ++i)
+            add(Data::ObjectType::Location, Data::Locations[i].hash, Map::m_Locations[i].m_Position,
+                LocalizedMap::Location(Data::Locations[i].hash, Data::Locations[i].displayName), &Map::m_Locations[i].m_Found);
         // The Lynels of this game (of those in the same place, the one there now)
         for (int i = 0; i < Data::LynelsCount; ++i)
             if (!Map::m_Lynels[i].m_Excluded)
@@ -398,8 +410,11 @@ namespace
                 : name;
             printf("CARD\t%d\t%s\t%.1f\t%08x\t%s\n", static_cast<int>(type), variant,
                    top - Map::m_ObjectInfo->m_LastBottom, hash, label.c_str());
+            char byHash[32];
+            std::snprintf(byHash, sizeof(byHash), "%s|hash:%08x", variant, hash);
             if (!shown.set && (show == std::string(variant) + "|" + label ||
-                               show == std::string(variant) + "|" + label + "|" + std::to_string(static_cast<int>(type))))
+                               show == std::string(variant) + "|" + label + "|" + std::to_string(static_cast<int>(type)) ||
+                               ((type == ObjectType::BreakableWall || type == ObjectType::EnemyCamp) && show == byHash)))
                 shown = {true, type, hash, name, chest, quest, found, ObjectInfo::s_ForceStep, ObjectInfo::s_ForceNoMarker};
             Map::m_Font.BeginBatch();
         };
@@ -428,10 +443,18 @@ namespace
             both(ObjectType::Location, Data::Locations[i].hash, Data::Locations[i].displayName);
         for (int i = 0; i < Map::TowerCount; ++i)
             if (Map::m_TowerLocations[i])
+            {
+                const glm::vec2 at = Map::m_Towers[i].m_Position / MapScale;
+                printf("TOWERPOS\t%08x\t%.2f\t%.2f\n", Map::m_TowerLocations[i]->hash, at.x, -at.y);
                 both(ObjectType::Tower, Map::m_TowerLocations[i]->hash, Map::m_TowerLocations[i]->displayName);
+            }
         for (int i = 0; i < Map::FairyCount; ++i)
             if (Map::m_FairyLocations[i])
+            {
+                const glm::vec2 at = Map::m_Fairies[i].m_Position / MapScale;
+                printf("FOUNTAINPOS\t%08x\t%.2f\t%.2f\n", Map::m_FairyLocations[i]->hash, at.x, -at.y);
                 both(ObjectType::GreatFairy, Map::m_FairyLocations[i]->hash, Map::m_FairyLocations[i]->displayName);
+            }
         for (int i = 0; i < Data::LynelsCount; ++i)
             both(ObjectType::Lynel, Data::Lynels[i].hash, noName);
         const auto chests = [&](const Data::Chest* table, int count)
@@ -443,9 +466,17 @@ namespace
         chests(Data::WeaponChests, Data::WeaponChestsCount);
         chests(Data::MaterialChests, Data::MaterialChestsCount);
         for (size_t i = 0; i < Map::m_CampChests.size(); ++i)
+        {
+            const glm::vec2 at = Map::m_Camps[i].m_Position / MapScale;
+            printf("CAMPPOS\t%08x\t%.2f\t%.2f\n", Map::m_CampChests[i]->hash, at.x, -at.y);
             both(ObjectType::EnemyCamp, Map::m_CampChests[i]->hash, noName, Map::m_CampChests[i]);
+        }
         for (int i = 0; i < Data::WallsCount; ++i)
+        {
+            const glm::vec2 at = Map::m_Walls[i].m_Position / MapScale;
+            printf("WALLPOS\t%08x\t%.2f\t%.2f\n", Data::Walls[i].hash, at.x, -at.y);
             both(ObjectType::BreakableWall, Data::Walls[i].hash, noName);
+        }
         found = false;
         for (const QuestMap::Entry& quest : QuestMap::Entries())
         {
@@ -1168,7 +1199,19 @@ void Map::UpdateMapObjects(bool recenter)
         object.m_Excluded = location == nullptr;
         if (!location)
             return;
-        object.m_Position = glm::vec2(location->x, -location->y) * MapScale;
+        auto position = glm::vec2(location->x, -location->y);
+#if __has_include("../local-data/include/LandmarkPositions.inc")
+        static constexpr struct { uint32_t hash; float x; float z; } landmarks[] = {
+#include "../local-data/include/LandmarkPositions.inc"
+        };
+        for (const auto& marker : landmarks)
+            if (marker.hash == location->hash)
+            {
+                position = {marker.x, -marker.z};
+                break;
+            }
+#endif
+        object.m_Position = position * MapScale;
         object.m_Found = ResolveFound(type, location->hash, SavefileIO::IsLocationStateDone(location->hash),
                                       manualProgressChanged);
     };
@@ -1231,7 +1274,7 @@ void Map::UpdateMapObjects(bool recenter)
     }
 
     if (manualProgressChanged)
-        ManualProgress::Flush();
+        FlushManualProgress();
 
     // Start where Link is (the last save, or right now when read from the running game).
     s_NextMissingActive = false;
@@ -1375,7 +1418,7 @@ void Map::Update()
             m_Koroks[m_KorokDialog->m_KorokIndex].m_Found = true;
             if (ManualProgress::MarkFound(CurrentProgressContext(), Data::ObjectType::Korok,
                                           m_Koroks[m_KorokDialog->m_KorokIndex].m_ObjectData->hash))
-                ManualProgress::Flush();
+                FlushManualProgress();
             Ui::Toast(Localization::Get(Localization::Text::ToastMarked));
         }
     }
@@ -2021,7 +2064,7 @@ void Map::MarkSelectedObjectFound()
         return;
     *m_ObjectInfo->m_Found = true;
     if (ManualProgress::MarkFound(CurrentProgressContext(), m_ObjectInfo->m_Type, m_ObjectInfo->m_CompletionHash))
-        ManualProgress::Flush();
+        FlushManualProgress();
     Ui::Toast(Localization::Get(Localization::Text::ToastMarked));
 }
 
@@ -2132,6 +2175,10 @@ void Map::ShowArmor(const std::string& name, const std::string& picture, const s
     {
         MaterialLayer::Place place = {glm::vec2(worldPoints[i].x, -worldPoints[i].y) * MapScale, 0, 0, 0, ""};
         const auto starts = [&](const char* kind) { return texts[i].compare(0, std::char_traits<char>::length(kind), kind) == 0; };
+        const std::string questPrefix = "Quest · ";
+        std::string questName;
+        if (starts(questPrefix.c_str()))
+            questName = texts[i].substr(questPrefix.size());
         // The object it is in, on the very spot: a special chest (the nearest: some stand together), the shrine, or the
         // quest of that name
         float nearest = 5.0f * MapScale;
@@ -2139,9 +2186,8 @@ void Map::ShowArmor(const std::string& name, const std::string& picture, const s
         {
             const bool same = (starts("Chest") && entry.type == Data::ObjectType::SpecialChest) ||
                               (starts("Shrine chest") && entry.type == Data::ObjectType::Shrine) ||
-                              (starts("Quest") && entry.type == Data::ObjectType::Quest && !entry.name->empty() &&
-                               texts[i].size() > entry.name->size() &&
-                               texts[i].compare(texts[i].size() - entry.name->size(), entry.name->size(), *entry.name) == 0);
+                              (entry.type == Data::ObjectType::Quest && !questName.empty() &&
+                               (questName == *entry.name || questName == "«" + *entry.name + "»"));
             const float distance = glm::distance(entry.position, place.at);
             if (!same || distance > nearest)
                 continue;
@@ -2149,7 +2195,7 @@ void Map::ShowArmor(const std::string& name, const std::string& picture, const s
             place.type = static_cast<int>(entry.type);
             place.hash = entry.hash;
         }
-        sets.push_back({name, std::string(), texts[i], {place}, false});
+        sets.push_back({name, std::string(), LocalizedMap::ArmorSource(texts[i]), {place}, false});
     }
     std::stable_sort(sets.begin(), sets.end(), [&](const MaterialLayer::PlaceSet& a, const MaterialLayer::PlaceSet& b) {
         return glm::distance(a.places[0].at, from) < glm::distance(b.places[0].at, from);
@@ -2166,7 +2212,9 @@ void Map::ShowBosses(const std::vector<Boss>& bosses, int first)
 {
     std::vector<std::string> pictures;
     std::vector<MaterialLayer::PlaceSet> sets;
-    MaterialLayer::PlaceSet all = {"Missing mini-bosses", std::string(), "Never defeated", {}, false};
+    const std::string& neverDefeated = Localization::Get(Localization::Text::BossesNeverDefeated);
+    MaterialLayer::PlaceSet all = {Localization::Get(Localization::Text::MissingMiniBosses),
+                                   std::string(), neverDefeated, {}, false};
     int shown = -1;
     for (size_t i = 0; i < bosses.size(); ++i)
     {
@@ -2176,7 +2224,8 @@ void Map::ShowBosses(const std::vector<Boss>& bosses, int first)
         const std::vector<MiniBosses::Place> places = MiniBosses::Places(bosses[i].actor, never);
         if (places.empty())
             continue;
-        MaterialLayer::PlaceSet set = {bosses[i].name, bosses[i].amount, never ? "Never defeated" : "Alive now", {},
+        MaterialLayer::PlaceSet set = {bosses[i].name, bosses[i].amount,
+                                       never ? neverDefeated : (Localization::Get(Localization::Text::BossesAliveNow)), {},
                                        places[0].hash == 0 && places[0].shrine.empty()};
         for (const MiniBosses::Place& place : places)
             set.places.push_back({place.at, picture, static_cast<int>(place.type), place.hash, place.shrine});
@@ -2259,7 +2308,8 @@ void Map::Sync()
 
     if (SavefileIO::GameIsRunning && !SavefileIO::LiveSynced)
     {
-        Ui::Toast(Localization::Get(Text::ToastSyncFailed) + ": " + SavefileIO::CurrentState.liveMessage, true);
+        Ui::Toast(Localization::Get(Text::ToastSyncFailed) + ": " +
+                  Localization::LiveError(SavefileIO::CurrentState.liveMessage), true);
         return;
     }
     int added = CountFound() - before;

@@ -13,6 +13,8 @@ python3 tools/generate_local_companion_data.py \
 
 The output contains an `include/` directory of generated C++ data, a `switch/` directory for the SD card and a manifest of SHA-256 digests for comparing local runs. The command publishes the output directory only after generation succeeds. For SD text tables alone, use `--only-sd`.
 
+To compile the expanded catalogs into your own NRO, build with the `include/` directory at `local-data/include/` inside the checkout. The default `--out` already uses that location. Run `make -C companion` and copy your NRO and the generated `switch/` files to your SD card. In a clean build the application shows a short explanation when opening a catalog that needs generated data.
+
 The six SD tables have matching `.en.txt` and `.ru.txt` names. Existing English installations also recognize the legacy unsuffixed files. Add `--catalog-icons` to prepare local weapon and wildlife icon overrides. Any supplied reward or ingredient-consumption TSV stays local.
 
 - Use `--rewards-en` and `--rewards-ru` to supply optional reviewed quest rewards. These TSV files use quest identifier and reward text.

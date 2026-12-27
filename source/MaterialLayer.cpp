@@ -1,3 +1,5 @@
+#include "Localization.h"
+#include "LocalizedMap.h"
 #ifdef BOTW_COMPANION
 #include "MaterialLayer.h"
 
@@ -111,9 +113,9 @@ namespace
     std::string DistanceText(float metres)
     {
         if (metres < 1000.0f)
-            return std::to_string(static_cast<int>(std::round(metres / 10.0f)) * 10) + " m";
-        return std::to_string(static_cast<int>(metres / 1000.0f)) + "." +
-               std::to_string(static_cast<int>(metres / 100.0f) % 10) + " km";
+            return std::to_string(static_cast<int>(std::round(metres / 10.0f)) * 10) + (Localization::Get(Localization::Text::MetresSuffix));
+        return std::to_string(static_cast<int>(metres / 1000.0f)) + (Localization::IsRussian() ? "," : ".") +
+               std::to_string(static_cast<int>(metres / 100.0f) % 10) + (Localization::Get(Localization::Text::KilometresSuffix));
     }
 
     int ZoomStep()
@@ -512,7 +514,8 @@ namespace
     {
         constexpr float Pad = 14.0f, TitleScale = 0.44f, LineScale = Ui::CardSmall;
         const Data::MaterialArea& area = s_Areas[static_cast<size_t>(s_Area)];
-        const std::string title = "Area " + std::to_string(s_Area + 1) + " of " + std::to_string(s_Areas.size());
+        const std::string title = (Localization::Get(Localization::Text::AreaNumber)) + std::to_string(s_Area + 1) +
+            " " + Localization::Get(Localization::Text::Of) + " " + std::to_string(s_Areas.size());
         const std::string distance = DistanceText(glm::distance(OnMap(area.center), s_From) / UnitsPerMetre);
         const std::string count = std::to_string(area.materials.size()) + " of " + std::to_string(s_AreaMaterials) +
                                   " missing materials";
@@ -810,7 +813,7 @@ void MaterialLayer::RenderPanel(float edge)
     const Place* const current = CurrentPlace();
     TexturedQuad* const picture = set ? s_Pictures[static_cast<size_t>((current ? *current : set->places[0]).picture)]
                                       : s_Picture;
-    std::string source = current && !current->text.empty() ? current->text : set ? set->label : Group().label;
+    std::string source = current && !current->text.empty() ? current->text : set ? set->label : LocalizedMap::MaterialSource(Group().label);
     if (set ? !s_OverMap && !(current && !current->text.empty()) : Group().kind == Data::PlaceKind::Points)
         source += "  " + Thousands(set ? static_cast<int>(set->places.size()) : Group().count);
     std::string place;
@@ -821,7 +824,8 @@ void MaterialLayer::RenderPanel(float edge)
         // Over the map each place is a set of its own
         const int stop = s_OverMap ? s_Source : s_Stop;
         const int stops = s_OverMap ? s_SourceCount : static_cast<int>(current ? set->places.size() : s_Marks.size());
-        place = stops > 1 ? "Nearest " + std::to_string(stop + 1) + " of " + std::to_string(stops) + "  " + distance : distance;
+        place = stops > 1 ? (Localization::Get(Localization::Text::NearestPlace)) + std::to_string(stop + 1) +
+            " " + Localization::Get(Localization::Text::Of) + " " + std::to_string(stops) + "  " + distance : distance;
     }
     const float nameWidth = Ui::TextWidth(name, NameScale);
     const float amountWidth = amount.empty() ? 0.0f : Ui::TextWidth(amount, NameScale) + 14.0f;
@@ -839,7 +843,7 @@ void MaterialLayer::RenderPanel(float edge)
         if (weapon >= 0)
         {
             ++weapons;
-            inner = std::max(inner, Ui::TextWidth(Data::HinoxWeaponTable[weapon].name, LineScale));
+            inner = std::max(inner, Ui::TextWidth(LocalizedMap::HinoxWeapon(weapon), LineScale));
         }
     const float left = edge + 16.0f, top = Ui::Top() - 16.0f, head = place.empty() ? 72.0f : 92.0f;
     const float height = head + (weapons > 0 ? WeaponRow * static_cast<float>(weapons) + 8.0f : 0.0f);
@@ -873,7 +877,7 @@ void MaterialLayer::RenderPanel(float edge)
     {
         if (s_Weapons[i] < 0)
             continue;
-        Ui::Text(Data::HinoxWeaponTable[s_Weapons[i]].name,
+        Ui::Text(LocalizedMap::HinoxWeapon(s_Weapons[i]),
                  glm::vec2(textLeft, middle - SwitchStyle::CapHeight(Map::m_Font, LineScale) * 0.5f), LineScale, Ui::Colors::Text);
         if (s_WeaponPictures[i] != nullptr && s_WeaponPictures[i]->m_Texture && s_WeaponPictures[i]->m_Texture->m_Height > 0)
             hanging.push_back({s_WeaponPictures[i], middle});

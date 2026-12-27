@@ -1,0 +1,13 @@
+// English lookup key, Russian display text.
+        {"Ancient Oven", "Древняя печь"},
+        {"Chest", "Сундук"},
+        {"Quest", "Задание"},
+        {"Shrine chest", "Сундук в святилище"},
+        {"The Champions' Ballad", "Баллада о Воинах"},
+        {"Link (Ocarina of Time)", "Линк (Ocarina of Time)"},
+        {"Toon Link (The Wind Waker)", "Мультяшный Линк (The Wind Waker)"},
+        {"Link (Twilight Princess)", "Линк (Twilight Princess)"},
+        {"Link (Skyward Sword)", "Линк (Skyward Sword)"},
+        {"Link (Majora's Mask)", "Линк (Majora's Mask)"},
+        {"8-bit Link", "8-битный Линк"},
+        {"moves around", "меняет место"},

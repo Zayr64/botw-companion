@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <istream>
 #include <ostream>
+#include <sstream>
 #include <string>
 
 namespace
@@ -52,6 +53,22 @@ namespace
         return true;
     }
 
+    void ReadNavigation(std::istream& input, SettingsIO::Settings& settings)
+    {
+        std::string line, key;
+        if (!ReadLine(input, line))
+            return;
+        std::istringstream record(line);
+        CompanionNavigation::LastTabs tabs;
+        if (!(record >> key) || key != "COMPANION_TABS")
+            return;
+        for (int i = 0; i < CompanionNavigation::GroupCount; ++i)
+            if (!(record >> tabs[i]) || CompanionNavigation::TabIndex(i, tabs[i]) < 0)
+                return;
+        if (!(record >> key))
+            settings.lastTabs = tabs;
+    }
+
     bool ReadCurrent(std::istream& input, SettingsIO::Settings& settings)
     {
         std::string value;
@@ -79,6 +96,8 @@ namespace
         // The quests in progress were part of the quests until they had their own entry.
         if (read <= SettingsIO::ActiveQuestsEntry)
             settings.visible[SettingsIO::ActiveQuestsEntry] = settings.visible[SettingsIO::QuestsEntry];
+        if (read == SettingsIO::CategoryCount)
+            ReadNavigation(input, settings);
         return true;
     }
 
@@ -131,6 +150,13 @@ bool SettingsIO::Save(std::ostream& output, const Settings& settings)
         // The two groups as the special chests, for the releases that have the three apart
         const bool group = i >= FirstSplitEntry && i < HeroPathEntry;
         output << static_cast<int>(settings.visible[group ? SpecialChestsEntry : i]) << '\n';
+    }
+    if (settings.lastTabs != CompanionNavigation::DefaultTabs)
+    {
+        output << "COMPANION_TABS";
+        for (int tab : settings.lastTabs)
+            output << ' ' << tab;
+        output << '\n';
     }
     return static_cast<bool>(output);
 }

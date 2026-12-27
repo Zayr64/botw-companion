@@ -1,0 +1,92 @@
+{
+  "compendium.BEST": {
+    "base": "compendium.Best",
+    "case": "Upper",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.Exit": {
+    "base": "shared.Exit",
+    "case": "LowerInitial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.HEARTS": {
+    "base": "compendium.HeartsMany",
+    "case": "Upper",
+    "leading": 1,
+    "trailing": 0
+  },
+  "compendium.Materials": {
+    "base": "shared.Materials",
+    "case": "LowerInitial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.Move": {
+    "base": "shared.Move",
+    "case": "LowerInitial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.NotCounted": {
+    "base": "compendium.NotCounted2",
+    "case": "Keep",
+    "leading": 2,
+    "trailing": 0
+  },
+  "compendium.OF": {
+    "base": "shared.Of",
+    "case": "Upper",
+    "leading": 1,
+    "trailing": 1
+  },
+  "compendium.Of": {
+    "base": "shared.Of",
+    "case": "Keep",
+    "leading": 1,
+    "trailing": 1
+  },
+  "compendium.Of3": {
+    "base": "shared.Of",
+    "case": "Keep",
+    "leading": 0,
+    "trailing": 1
+  },
+  "compendium.WHEELS": {
+    "base": "compendium.WheelsOfStamina",
+    "case": "Upper",
+    "leading": 1,
+    "trailing": 0
+  },
+  "compendium.NavigationArmor": {
+    "base": "compendium.Armor",
+    "case": "Initial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.TabHint": {
+    "base": "compendium.Tab",
+    "case": "Initial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.Quests": {
+    "base": "shared.Quests",
+    "case": "Keep",
+    "leading": 0,
+    "trailing": 2
+  },
+  "compendium.QuestsLabel": {
+    "base": "shared.Quests",
+    "case": "LowerInitial",
+    "leading": 0,
+    "trailing": 0
+  },
+  "compendium.Type": {
+    "base": "shared.Type",
+    "case": "LowerInitial",
+    "leading": 0,
+    "trailing": 0
+  }
+}

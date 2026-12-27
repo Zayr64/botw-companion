@@ -24,6 +24,7 @@
 #include "Dialog.h"
 #include "Legend.h"
 #include "Localization.h"
+#include "ConsoleLanguage.h"
 #include "Log.h"
 #include "Measure.h"
 #ifdef BOTW_COMPANION
@@ -43,6 +44,9 @@ bool socketInitialized = false;
 int s_nxlinkSock = -1;
 bool cleanupComplete = false;
 bool preserveFutureSettings = false;
+#ifdef BOTW_COMPANION
+static auto lastTabs = CompanionNavigation::DefaultTabs;
+#endif
 
 static SettingsIO::Settings GetCurrentSettings()
 {
@@ -51,6 +55,9 @@ static SettingsIO::Settings GetCurrentSettings()
     settings.cameraY = Map::m_CameraPosition.y;
     settings.zoom = Map::m_Zoom;
     settings.legendOpen = Map::m_Legend->m_IsOpen;
+#ifdef BOTW_COMPANION
+    settings.lastTabs = lastTabs;
+#endif
     for (int i = 0; i < IconButton::ButtonTypes::Count; ++i)
         settings.visible[SettingsIO::CategoryIndex(i)] = Map::m_Legend->m_Show[i];
     return settings;
@@ -134,6 +141,9 @@ static bool OverTheSections()
 
 static void ApplySettings(const SettingsIO::Settings& settings)
 {
+#ifdef BOTW_COMPANION
+    lastTabs = settings.lastTabs;
+#endif
     Map::m_CameraPosition.x = std::max(-4250.0f, std::min(4250.0f, settings.cameraX));
     Map::m_CameraPosition.y = std::max(-1750.0f, std::min(2250.0f, settings.cameraY));
     Map::m_CursorPosition = Map::m_CameraPosition;
@@ -206,24 +216,6 @@ void cleanUp()
     }
 }
 
-static Localization::Language SystemLanguage()
-{
-#ifdef BOTW_HOSTVIEW
-    const char* tag = std::getenv("HOSTVIEW_LANGUAGE");
-    return tag ? LanguageCatalog::Find(tag) : LanguageCatalog::English;
-#else
-    if (R_FAILED(setInitialize()))
-        return LanguageCatalog::English;
-    u64 code = 0;
-    const Result result = setGetSystemLanguage(&code);
-    setExit();
-    char tag[9] = {};
-    for (unsigned int i = 0; i < 8; ++i)
-        tag[i] = static_cast<char>((code >> (i * 8)) & 0xFF);
-    return R_SUCCEEDED(result) ? LanguageCatalog::Find(tag) : LanguageCatalog::English;
-#endif
-}
-
 #ifdef BOTW_COMPANION
 namespace
 {
@@ -282,7 +274,7 @@ int main()
     LogInit();
     Measure::Start();
     Log("START: main");
-    Localization::Initialize(SystemLanguage());
+    Localization::Initialize(ConsoleLanguage());
     Log(std::string("Language: ") + LanguageCatalog::Info(Localization::ActiveLanguage()).tag);
 
     // To be able to run memory cleanup when the app closes
@@ -461,9 +453,19 @@ int main()
         if (!fullScreen)
         {
             const int before = section;
-            section = CompendiumSection::Switch(section, buttonsDown);
+            const int direction = bool(buttonsDown & HidNpadButton_R) - bool(buttonsDown & HidNpadButton_L);
+            if (direction != 0)
+                section = CompanionNavigation::MoveGroup(section, direction, lastTabs);
+            else if (section != CompanionNavigation::Map && (buttonsDown & HidNpadButton_StickL))
+                section = CompanionNavigation::NextTab(section);
             if (section != before)
+            {
+                CompanionNavigation::Remember(section, lastTabs);
                 Map::ForgetTrip(); // 0.2.17: B on the map goes back to the tab only while coming from it
+#ifdef BOTW_HOSTVIEW
+                std::printf("NAVIGATION\t%d\t%d\n", CompanionNavigation::GroupForTab(section), section);
+#endif
+            }
         }
         // "-" reads everything again: on the map the map does it, and the tabs read when they are shown next.
         if (!fullScreen && (buttonsDown & HidNpadButton_Minus))
@@ -538,7 +540,12 @@ int main()
             }
             // B on the map after any of these: back to the tab, where it was (0.2.17)
             if (Map::TakeTripBack())
+            {
                 section = cameFrom;
+#ifdef BOTW_HOSTVIEW
+                std::printf("NAVIGATION_RETURN\t%d\n", section);
+#endif
+            }
         }
 #else
         // Update

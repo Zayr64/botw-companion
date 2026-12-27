@@ -9,9 +9,10 @@ namespace Data
     enum class HiddenHow : uint8_t
     {
         Quest,         // it appears in a quest
-        Torches,       // no quest: torches to light
+        Torches,       // no quest: four torches to light
         LuminousStone, // no quest: a Luminous Stone to leave there
         Ice,           // frozen in ice
+        Brazier,       // no quest: the brazier at the castle docks
     };
     struct HiddenShrine
     {
