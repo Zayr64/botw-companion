@@ -143,7 +143,7 @@ namespace SaveSource
             options.arrays = Compendium::LiveArrays();
             options.arrayCount = Compendium::LiveArrayCount();
             LiveGameData::Report report;
-            const bool scanned = LiveGameData::Scan(GameMemory::Reader(), GameMemory::MainBase(), LiveGameData::Botw160(),
+            const bool scanned = LiveGameData::Scan(GameMemory::Reader(), GameMemory::MainBase(), GameMemory::ActiveLayout(),
                                                     live, report, options);
             GameMemory::Close();
             std::istringstream details(report.details);

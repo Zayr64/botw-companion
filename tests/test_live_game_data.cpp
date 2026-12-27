@@ -94,9 +94,8 @@ namespace
     }
 }
 
-int main()
+static void CheckLayout(const LiveGameData::Layout& layout)
 {
-    const LiveGameData::Layout& layout = LiveGameData::Botw160();
     const std::vector<FakeFlag> flags = MakeFlags();
 
     // Everything is found, with buffers of several sizes (objects across page ends, unmapped gaps).
@@ -221,6 +220,10 @@ int main()
         assert(LiveGameData::ReadPlayerPosition(game.memory, game.mainBase, layout, position));
         assert(position[0] == -952.75f && position[1] == 193.27f && position[2] == 1508.21f);
     }
+}
 
-    return 0;
+int main()
+{
+    CheckLayout(LiveGameData::Botw160());
+    CheckLayout(LiveGameData::Botw190());
 }

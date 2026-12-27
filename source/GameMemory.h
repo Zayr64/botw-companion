@@ -24,5 +24,7 @@ namespace GameMemory
 
     // Valid between a successful Open and Close.
     uint64_t MainBase();
+    bool IsBotw190();
+    const LiveGameData::Layout& ActiveLayout();
     LiveGameData::Memory& Reader();
 }

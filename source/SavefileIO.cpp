@@ -1231,7 +1231,8 @@ bool LoadLive(LiveState& live)
         return false;
     }
 
-    const LiveGameData::Layout& layout = LiveGameData::Botw160();
+    const LiveGameData::Layout& layout = GameMemory::ActiveLayout();
+    const bool is190 = GameMemory::IsBotw190();
     LiveCollector collector;
     collector.state.records.reserve(70000);
     LiveGameData::Report report;
@@ -1252,7 +1253,8 @@ bool LoadLive(LiveState& live)
     for (std::string line; std::getline(details, line);)
         Log("LIVE: " + line);
 #ifdef BOTW_COMPANION
-    MakeTabsSave(scanned, report, tabs, live);
+    if (!is190)
+        MakeTabsSave(scanned, report, tabs, live);
 #endif
     if (!scanned)
     {
@@ -1312,6 +1314,10 @@ bool LoadLive(LiveState& live)
         live.parsed.playerX = collector.savePosition[0];
         live.parsed.playerZ = collector.savePosition[2];
     }
+#ifdef BOTW_COMPANION
+    if (is190)
+        MakeTabsSave(scanned, report, tabs, live);
+#endif
     return true;
 }
 }
