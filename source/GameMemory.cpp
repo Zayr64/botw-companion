@@ -12,6 +12,7 @@ namespace
     constexpr uint64_t BotwTitleId = 0x01007EF00011E000ULL;
 
     uint64_t s_MainBase = 0;
+    bool s_Is190 = false;
 
     class CheatServiceReader : public LiveGameData::Memory
     {
@@ -28,6 +29,7 @@ namespace
 GameMemory::Status GameMemory::Open(std::string& message)
 {
     s_MainBase = 0;
+    s_Is190 = false;
 
     // Started from a game's title or a forwarder, this app is the application itself: no game can be running.
     const AppletType appletType = appletGetAppletType();
@@ -67,10 +69,11 @@ GameMemory::Status GameMemory::Open(std::string& message)
         message = "the running game is not BotW";
         return Status::OtherGame;
     }
-    if (std::memcmp(metadata.main_nso_build_id, LiveGameData::BotwBuildId160, sizeof(LiveGameData::BotwBuildId160)) != 0)
+    const bool is190 = std::memcmp(metadata.main_nso_build_id, LiveGameData::BotwBuildId190, sizeof(LiveGameData::BotwBuildId190)) == 0;
+    if (!is190 && std::memcmp(metadata.main_nso_build_id, LiveGameData::BotwBuildId160, sizeof(LiveGameData::BotwBuildId160)) != 0)
     {
         char text[80];
-        std::snprintf(text, sizeof(text), "only BotW 1.6.0 can be read (this is build %02X%02X%02X%02X%02X%02X%02X%02X)",
+        std::snprintf(text, sizeof(text), "unsupported BotW version (this is build %02X%02X%02X%02X%02X%02X%02X%02X)",
                       metadata.main_nso_build_id[0], metadata.main_nso_build_id[1], metadata.main_nso_build_id[2],
                       metadata.main_nso_build_id[3], metadata.main_nso_build_id[4], metadata.main_nso_build_id[5],
                       metadata.main_nso_build_id[6], metadata.main_nso_build_id[7]);
@@ -80,6 +83,7 @@ GameMemory::Status GameMemory::Open(std::string& message)
     }
 
     s_MainBase = metadata.main_nso.base;
+    s_Is190 = is190;
     message.clear();
     return Status::Ready;
 }
@@ -88,6 +92,7 @@ void GameMemory::Close()
 {
     cheatServiceClose();
     s_MainBase = 0;
+    s_Is190 = false;
 }
 
 uint64_t GameMemory::MainBase()
@@ -98,4 +103,10 @@ uint64_t GameMemory::MainBase()
 LiveGameData::Memory& GameMemory::Reader()
 {
     return s_Reader;
+}
+
+bool GameMemory::IsBotw190() { return s_Is190; }
+const LiveGameData::Layout& GameMemory::ActiveLayout()
+{
+    return s_Is190 ? LiveGameData::Botw190() : LiveGameData::Botw160();
 }
