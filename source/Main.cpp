@@ -248,7 +248,7 @@ namespace
         font.BeginBatch();
         Ui::Text(Localization::Get(Text::LanguageTitle), {0, 177}, .60f, SwitchStyle::Gold, ALIGN_CENTER);
         const auto& active = LanguageCatalog::Info(Localization::ActiveLanguage());
-        Ui::Text(Localization::Get(Text::ActiveLanguage) + active.name, {0, 130}, .40f,
+        Ui::Text(Localization::Format("map.activeLanguage", {{"language", active.name}}), {0, 130}, .40f,
                  SwitchStyle::TextColor, ALIGN_CENTER);
         for (int i = first; i < std::min(first + 3, rows); ++i)
         {

@@ -32,6 +32,7 @@ namespace LanguageCatalog
     const LanguageInfo& Info(Locale locale);
     Locale Find(const std::string& tag);
     const char* Get(Locale locale, const char* key);
+    const char* TranslateEnglish(Locale locale, const char* value, const char* const* keys, std::size_t count);
     std::string Format(Locale locale, const char* key, std::initializer_list<Argument> arguments);
     std::string Plural(Locale locale, const char* key, std::int64_t count,
                        std::initializer_list<Argument> arguments = {});

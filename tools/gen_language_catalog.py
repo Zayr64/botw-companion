@@ -73,17 +73,18 @@ def load_catalog(path):
 
 
 def c_string(text):
-    # JSON's escaped controls are also valid C++, except for controls that
-    # require octal escapes in a C++ universal character name.
-    quoted = json.dumps(text, ensure_ascii=False)
-    return re.sub(r"\\u00([01][0-9a-f])", lambda m: "\\%03o" % int(m[1], 16), quoted)
+    escapes = {'"': '\\"', "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    return '"' + "".join(escapes[ch] if ch in escapes else f"\\{ord(ch):03o}" if ord(ch) < 32 else ch
+                        for ch in text) + '"'
 
 
 def apply_styles(messages, styles):
+    check(isinstance(styles, dict), "expected an object with style definitions")
     styled = {}
     for key, style in styles.items():
         check(KEY.fullmatch(key) and key not in messages, f"{key}: invalid or colliding styled message")
-        check(set(style) == {"base", "case", "leading", "trailing"}, f"{key}: invalid style metadata")
+        check(isinstance(style, dict) and set(style) == {"base", "case", "leading", "trailing"},
+              f"{key}: invalid style metadata")
         base = messages.get(style["base"])
         check(isinstance(base, str) and not parameters(base), f"{key}: style needs a plain source message")
         casing = style["case"]
@@ -146,6 +147,7 @@ def main():
         styles_path = CATALOGS / "styles.json"
         styles = json.loads(styles_path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields) if styles_path.exists() else None
         text = generate(sorted(path for path in CATALOGS.glob("*.json") if path != styles_path), styles)
+        validate_bindings(set(load_catalog(CATALOGS / "en.json")[1]) | set(styles or {}))
         if args.check:
             check(OUTPUT.is_file() and OUTPUT.read_text(encoding="utf-8") == text, f"{OUTPUT} needs regeneration")
         else:
@@ -154,6 +156,26 @@ def main():
         print(error, file=sys.stderr)
         return 1
     return 0
+
+
+def validate_bindings(keys):
+    source = ROOT / "source"
+    app = ROOT / "compendium/app"
+    for path, pattern, prefix in (
+        (source / "MapMessageKeys.inc", r"^MAP_MESSAGE\((\w+)\)", "map."),
+        (source / "MapMessageKeys.inc", r"^MAP_SHARED_MESSAGE\(\w+, (\w+)\)", "shared."),
+        (source / "LiveMessageKeys.inc", r"^LIVE_MESSAGE\((\w+)\)", "diagnostic."),
+        (app / "CompendiumMessageKeys.inc", r'^COMPENDIUM_KEY\(\w+, "([^"]+)"\)', ""),
+        (source / "ArmorSourceKeys.inc", r'^\s*"([^"]+)",', ""),
+        (source / "MaterialSourceKeys.inc", r'^\s*"([^"]+)",', ""),
+        (app / "ArmorEffectKeys.inc", r'^\s*"([^"]+)",', ""),
+    ):
+        if path.is_file():
+            used = {prefix + key for key in re.findall(pattern, path.read_text(encoding="utf-8"), re.M)}
+            check(used <= keys, f"{path}: undefined messages {sorted(used - keys)}")
+    for path in [*source.glob("*.cpp"), *app.glob("*.cpp")]:
+        used = set(re.findall(r'Localization::Format\("([^"]+)"', path.read_text(encoding="utf-8")))
+        check(used <= keys, f"{path}: undefined message keys {sorted(used - keys)}")
 
 
 if __name__ == "__main__":

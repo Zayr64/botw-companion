@@ -401,7 +401,7 @@ void ObjectInfo::Render()
             top = Ui::Paragraph(top - 2.0f, m_Quest->location, Ui::CardText, Ui::Colors::Text);
         // Who to talk to, by the name the game gives them (0.2.5, quests.txt version 3)
         if (!m_Quest->giver.empty())
-            top = Ui::Paragraph(top - 2.0f, Localization::Get(Text::QuestGivenBy) + m_Quest->giver, Ui::CardText,
+            top = Ui::Paragraph(top - 2.0f, Localization::Format("map.questGiverLine", {{"character", m_Quest->giver}}), Ui::CardText,
                                 Ui::Colors::Text);
     }
     else if (found && Map::IsManuallyMarked(m_Type, m_CompletionHash))
@@ -520,7 +520,7 @@ void ObjectInfo::Render()
         const char* unlock = russian ? camp->unlockRu : camp->unlockEn;
         const std::string roster = CampRoster(*camp, russian);
         top = Ui::Paragraph(top - 2.0f, place, Ui::CardText, Ui::Colors::TextDim);
-        top = Ui::Paragraph(top - 4.0f, (Localization::Get(Localization::Text::CampEnemies)) + roster, Ui::CardText, Ui::Colors::Text);
+        top = Ui::Paragraph(top - 4.0f, Localization::Format("map.campEnemiesLine", {{"enemies", roster}}), Ui::CardText, Ui::Colors::Text);
         if (!found)
             top = Ui::Note(top, unlock);
 #ifdef COMPANION_LOG_CARDS
@@ -608,7 +608,7 @@ void ObjectInfo::Render()
     // What finishing a quest gives, where known for sure: side quests only (0.2.5, quests.txt version 3). Under the
     // quest log's text of a quest in progress, a little apart from it.
     if (m_Quest != nullptr && !m_Quest->reward.empty())
-        top = Ui::Paragraph(top - (questStep >= 0 ? 8.0f : 2.0f), Localization::Get(Text::QuestReward) + m_Quest->reward,
+        top = Ui::Paragraph(top - (questStep >= 0 ? 8.0f : 2.0f), Localization::Format("map.questRewardLine", {{"reward", m_Quest->reward}}),
                             Ui::CardText, Ui::Colors::Text);
     if (m_Quest != nullptr && questStep < 0 && !m_Quest->description.empty())
         top = Ui::Paragraph(top - 4.0f, m_Quest->description, Ui::CardSmall, Ui::Colors::TextDim);

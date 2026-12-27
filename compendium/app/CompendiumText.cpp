@@ -66,12 +66,6 @@ namespace CompendiumText
         return LanguageCatalog::Integer(Localization::ActiveLanguage(), n);
     }
 
-    static const char* RussianPlural(int n, const char* one, const char* few, const char* many)
-    {
-        const int last = n % 10, tens = n % 100;
-        return tens >= 11 && tens <= 14 ? many : last == 1 ? one : last >= 2 && last <= 4 ? few : many;
-    }
-
     std::string Hearts(int32_t quarters)
     {
         char buf[16];
@@ -84,14 +78,11 @@ namespace CompendiumText
 
     std::string HeartCount(int32_t quarters, bool yellow)
     {
-        if (!CompendiumText::IsRussian())
-            return Hearts(quarters) + T(yellow ? (quarters == 4 ? Msg::YellowHeartOne : Msg::YellowHeartsMany) : Msg::HeartsMany);
-        const char* label = yellow
-            ? RussianPlural(quarters / 4, T(Msg::YellowHeartOne), T(Msg::YellowHeartsFew), T(Msg::YellowHeartsMany))
-            : RussianPlural(quarters / 4, T(Msg::HeartOne), T(Msg::HeartsFew), T(Msg::HeartsMany));
         if (quarters % 4 != 0)
-            label = yellow ? T(Msg::PartialYellowHeart) : T(Msg::HeartsFew);
-        return Hearts(quarters) + label;
+            return Localization::Format(yellow ? "compendium.partialYellowHeartCount" : "compendium.partialHeartCount",
+                                        {{"value", Hearts(quarters)}});
+        return LanguageCatalog::Plural(Localization::ActiveLanguage(),
+                                       yellow ? "compendium.yellowHeartCount" : "compendium.heartsCount", quarters / 4);
     }
 
     std::string Wheels(int32_t units, int perWheel)
@@ -126,32 +117,29 @@ namespace CompendiumText
         case GutsRecover: effect = T(Msg::DishEffectEnergizing); break;
         default: break;
         }
-        if (*effect) snprintf(out, size, "%s (%s)", base, effect);
-        else snprintf(out, size, "%s", base);
+        const std::string name = *effect ? Localization::Format("compendium.dishWithEffect",
+            {{"name", base}, {"effect", effect}}) : base;
+        snprintf(out, size, "%s", name.c_str());
     }
 
     std::string ArmorEffectLabel(const std::string& value)
     {
-        if (!CompendiumText::IsRussian())
+        const auto locale = Localization::ActiveLanguage();
+        if (locale == LanguageCatalog::English)
             return value;
-        static const struct { const char* en; const char* ru; } names[] = {
-#include "ArmorEffectLabels.inc"
+        static constexpr const char* keys[] = {
+#include "ArmorEffectKeys.inc"
         };
         const auto separator = value.find(" / ");
         if (separator != std::string::npos)
             return ArmorEffectLabel(value.substr(0, separator)) + " / " + ArmorEffectLabel(value.substr(separator + 3));
-        for (const auto& n : names)
-            if (value == n.en)
-                return n.ru;
-        return value;
+        return LanguageCatalog::TranslateEnglish(locale, value.c_str(), keys, sizeof(keys) / sizeof(*keys));
     }
 
 
     std::string NewDishCount(int count)
     {
-        return std::to_string(count) +
-               (IsRussian() ? RussianPlural(count, T(Msg::NewDishOne), T(Msg::NewDishesFew), T(Msg::NewDishesMany))
-                            : T(Msg::NewDishCount));
+        return LanguageCatalog::Plural(Localization::ActiveLanguage(), "compendium.newDishCount", count);
     }
 
     std::string SalePortions(int count, const std::string& value)
@@ -161,7 +149,8 @@ namespace CompendiumText
 
     std::string SaleTotalWithWallet(const std::string& total, const std::string& wallet)
     {
-        return IsRussian() ? T(Msg::SaleTotalPrefix) + total : total + T(Msg::SaleTotalConnector) + wallet;
+        return IsRussian() ? Localization::Format("compendium.saleTotal", {{"total", total}})
+                           : Localization::Format("compendium.saleWalletTotal", {{"total", total}, {"wallet", wallet}});
     }
 
     std::string CookedPortions(int count)

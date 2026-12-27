@@ -1414,8 +1414,8 @@ namespace
             const std::string all = Hearts(app.maxHearts);
             if (g.target.found)
                 shown.push_back({&g.target.dish,
-                                 g.target.reached ? T(Msg::CHEAPESTTOHEAL) + target + T(Msg::OF) + all + T(Msg::HEARTS)
-                                                  : T(Msg::NOTHINGHEALS) + target + T(Msg::HEARTSTHEMOST),
+                                 g.target.reached ? Localization::Format("compendium.cheapestHeal", {{"target", target}, {"total", all}})
+                                                  : Localization::Format("compendium.maxHeal", {{"target", target}}),
                                  T(Msg::Cheapest)});
             // Its result line says the rest: "and every heart".
             if (g.hearty.found)
@@ -1427,8 +1427,8 @@ namespace
             const std::string wheels = Wheels(StaminaTarget(app), 1000);
             if (g.target.found)
                 shown.push_back({&g.target.dish,
-                                 g.target.reached ? T(Msg::CHEAPESTTOREFILLYOUR) + wheels + T(Msg::WHEELS)
-                                                  : T(Msg::NOTHINGREFILLS) + wheels + T(Msg::WHEELSTHEMOST),
+                                 g.target.reached ? Localization::Format("compendium.cheapestStamina", {{"target", wheels}})
+                                                  : Localization::Format("compendium.maxStamina", {{"target", wheels}}),
                                  T(Msg::Cheapest)});
             break;
         }
@@ -1566,10 +1566,12 @@ namespace
         std::string heading = std::string(g.label) + " (" + g.detail + ")";
         if (g.kind == GoalKind::New)
         {
-            heading = T(Msg::Made) + std::to_string(app.dishCount.made) + T(Msg::Of) + std::to_string(app.dishCount.all) + T(Msg::Dishes2);
+            heading = Localization::Format("compendium.dishProgress",
+                {{"current", std::to_string(app.dishCount.made)}, {"total", std::to_string(app.dishCount.all)}});
             if (NewDishPages(app) > 1)
-                heading += T(Msg::Page2) + std::to_string(std::min(app.dishPage, NewDishPages(app) - 1) + 1) + T(Msg::Of) +
-                           std::to_string(NewDishPages(app));
+                heading += Localization::Format("compendium.dishPage",
+                    {{"current", std::to_string(std::min(app.dishPage, NewDishPages(app) - 1) + 1)},
+                     {"total", std::to_string(NewDishPages(app))}});
         }
         Text(Fit(heading, 0.40f, width), x, y, 0.40f, TextDim);
         if (app.wholePouch)
@@ -1600,7 +1602,8 @@ namespace
             const size_t i = std::min(static_cast<size_t>(app.dishPage), shown.size() - 1);
             std::string title = shown[i].title;
             if (shown.size() > 1)
-                title += T(Msg::Label) + std::to_string(i + 1) + T(Msg::Of) + std::to_string(shown.size());
+                title += Localization::Format("compendium.dishVariant",
+                    {{"current", std::to_string(i + 1)}, {"total", std::to_string(shown.size())}});
             DrawDish(app, *shown[i].dish, x, y + 42, width, title);
         }
     }
@@ -2735,8 +2738,8 @@ namespace
         const LevelData& d = *app.level;
         const LevelPlan& p = *app.levelPlan;
         char buf[64];
-        Stat points = MakeStat(T(Msg::Points) + std::to_string(p.defeatedKinds) + T(Msg::Of) + std::to_string(p.kinds) +
-                                   T(Msg::Enemies),
+        Stat points = MakeStat(Localization::Format("compendium.pointsEnemies",
+                                   {{"current", std::to_string(p.defeatedKinds)}, {"total", std::to_string(p.kinds)}}),
                                Number(static_cast<int32_t>(p.points)), Gold, std::string(), 2.4f);
         points.bar = p.maxPoints > 0 ? p.points / p.maxPoints : 0.0f;
         points.note = T(Msg::Of3) + Number(static_cast<int32_t>(p.maxPoints));

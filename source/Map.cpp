@@ -2345,14 +2345,14 @@ std::string Map::NearestRankText()
 #ifdef BOTW_COMPANION
     if (!StackShown())
         return std::string();
-    return std::to_string(s_StackRank + 1) + " " + Localization::Get(Localization::Text::Of) + " " +
-           std::to_string(s_Stack.size());
+    return Localization::Format("map.numberedResult", {{"current", std::to_string(s_StackRank + 1)},
+                                                       {"total", std::to_string(s_Stack.size())}});
 #endif
     glm::vec2 selected;
     if (!s_NextMissingActive || !SelectedObjectPosition(selected) || selected != s_NextMissingTarget)
         return std::string();
-    return Localization::Get(Localization::Text::NextMissing) + " " + std::to_string(s_NextMissingRank + 1) + " " +
-           Localization::Get(Localization::Text::Of) + " " + std::to_string(s_NextMissingList.size());
+    return Localization::Format("map.nearestMissingProgress", {{"current", std::to_string(s_NextMissingRank + 1)},
+                                                                {"total", std::to_string(s_NextMissingList.size())}});
 }
 
 bool Map::IsManuallyMarked(Data::ObjectType type, uint32_t hash)

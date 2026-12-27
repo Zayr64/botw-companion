@@ -273,8 +273,8 @@ std::string MiniBosses::WhyNone(const std::string& actor, int kills)
                        (kills > 0 && actor.compare(0, 15, "Enemy_SiteBoss_") == 0)
                    ? (Localization::Get(Localization::Text::BossDlcQuest))
                    : (Localization::Get(Localization::Text::BossQuest));
-    case Status::Level: return (Localization::Get(Localization::Text::BossRequiredLevel)) +
-                               std::to_string(static_cast<int>(level));
+    case Status::Level: return Localization::Format("map.bossLevelRequirement",
+        {{"level", std::to_string(static_cast<int>(level))}});
     case Status::Gone: break;
     }
     bool removed = false;

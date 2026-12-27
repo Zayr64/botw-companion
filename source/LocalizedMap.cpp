@@ -91,29 +91,22 @@ const char* LocalizedMap::HinoxWeapon(int index)
 
 const char* LocalizedMap::MaterialSource(const char* label)
 {
-    if (!Localization::IsRussian())
-        return label;
-    static const struct { const char* en; const char* ru; } names[] = {
-#include "MaterialSourceLabels.inc"
+    static constexpr const char* keys[] = {
+#include "MaterialSourceKeys.inc"
     };
-    for (const auto& name : names)
-        if (std::strcmp(label, name.en) == 0)
-            return name.ru;
-    return label;
+    return LanguageCatalog::TranslateEnglish(Localization::ActiveLanguage(), label, keys, Size(keys));
 }
 
 std::string LocalizedMap::ArmorSource(const std::string& text)
 {
-    if (!Localization::IsRussian())
+    const auto locale = Localization::ActiveLanguage();
+    if (locale == LanguageCatalog::English)
         return text;
-    static const struct { const char* en; const char* ru; } names[] = {
-#include "ArmorSourceLabels.inc"
+    static constexpr const char* keys[] = {
+#include "ArmorSourceKeys.inc"
     };
     const auto translate = [&](const std::string& part) -> std::string {
-        for (const auto& name : names)
-            if (part == name.en)
-                return name.ru;
-        return part;
+        return LanguageCatalog::TranslateEnglish(locale, part.c_str(), keys, Size(keys));
     };
     const std::string separator = " · ";
     const auto dot = text.find(separator);

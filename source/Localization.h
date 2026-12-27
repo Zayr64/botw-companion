@@ -25,6 +25,10 @@ namespace Localization
     constexpr const char* LanguageFile = "sdmc:/switch/botw-companion/language.txt";
     void Initialize(Language systemLanguage, const std::string& path = LanguageFile);
     Language ActiveLanguage();
+    inline std::string Format(const char* key, std::initializer_list<LanguageCatalog::Argument> arguments)
+    {
+        return LanguageCatalog::Format(ActiveLanguage(), key, arguments);
+    }
     bool IsRussian();
     Language Preference();
     bool SavePreference(Language language, const std::string& path = LanguageFile);

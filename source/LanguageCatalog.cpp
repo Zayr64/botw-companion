@@ -119,6 +119,15 @@ namespace LanguageCatalog
         return message ? message->forms[Other] : key;
     }
 
+    const char* TranslateEnglish(Locale locale, const char* value, const char* const* keys, std::size_t count)
+    {
+        if (locale != English)
+            for (std::size_t i = 0; i < count; ++i)
+                if (std::strcmp(value, Get(English, keys[i])) == 0)
+                    return Get(locale, keys[i]);
+        return value;
+    }
+
     std::string Format(Locale locale, const char* key, std::initializer_list<Argument> arguments)
     {
         return Substitute(Get(locale, key), arguments, nullptr);

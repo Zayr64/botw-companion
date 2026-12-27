@@ -113,9 +113,12 @@ namespace
     std::string DistanceText(float metres)
     {
         if (metres < 1000.0f)
-            return std::to_string(static_cast<int>(std::round(metres / 10.0f)) * 10) + (Localization::Get(Localization::Text::MetresSuffix));
-        return std::to_string(static_cast<int>(metres / 1000.0f)) + (Localization::IsRussian() ? "," : ".") +
-               std::to_string(static_cast<int>(metres / 100.0f) % 10) + (Localization::Get(Localization::Text::KilometresSuffix));
+            return Localization::Format("map.metres",
+                {{"distance", std::to_string(static_cast<int>(std::round(metres / 10.0f)) * 10)}});
+        const auto whole = std::to_string(static_cast<int>(metres / 1000.0f));
+        const auto fraction = std::to_string(static_cast<int>(metres / 100.0f) % 10);
+        const auto& language = LanguageCatalog::Info(Localization::ActiveLanguage());
+        return Localization::Format("map.kilometres", {{"distance", whole + language.decimal + fraction}});
     }
 
     int ZoomStep()
@@ -514,11 +517,11 @@ namespace
     {
         constexpr float Pad = 14.0f, TitleScale = 0.44f, LineScale = Ui::CardSmall;
         const Data::MaterialArea& area = s_Areas[static_cast<size_t>(s_Area)];
-        const std::string title = (Localization::Get(Localization::Text::AreaNumber)) + std::to_string(s_Area + 1) +
-            " " + Localization::Get(Localization::Text::Of) + " " + std::to_string(s_Areas.size());
+        const std::string title = Localization::Format("map.areaProgress",
+            {{"current", std::to_string(s_Area + 1)}, {"total", std::to_string(s_Areas.size())}});
         const std::string distance = DistanceText(glm::distance(OnMap(area.center), s_From) / UnitsPerMetre);
-        const std::string count = std::to_string(area.materials.size()) + " of " + std::to_string(s_AreaMaterials) +
-                                  " missing materials";
+        const std::string count = Localization::Format("map.materialAreaMissing",
+            {{"current", std::to_string(area.materials.size())}, {"total", std::to_string(s_AreaMaterials)}});
         const float left = edge + 16.0f, top = Ui::Top() - 16.0f;
         const int n = static_cast<int>(area.materials.size());
         constexpr int CellColumns = 5, ListMost = 12;
@@ -824,8 +827,8 @@ void MaterialLayer::RenderPanel(float edge)
         // Over the map each place is a set of its own
         const int stop = s_OverMap ? s_Source : s_Stop;
         const int stops = s_OverMap ? s_SourceCount : static_cast<int>(current ? set->places.size() : s_Marks.size());
-        place = stops > 1 ? (Localization::Get(Localization::Text::NearestPlace)) + std::to_string(stop + 1) +
-            " " + Localization::Get(Localization::Text::Of) + " " + std::to_string(stops) + "  " + distance : distance;
+        place = stops > 1 ? Localization::Format("map.nearestPlaceProgress",
+            {{"current", std::to_string(stop + 1)}, {"total", std::to_string(stops)}, {"distance", distance}}) : distance;
     }
     const float nameWidth = Ui::TextWidth(name, NameScale);
     const float amountWidth = amount.empty() ? 0.0f : Ui::TextWidth(amount, NameScale) + 14.0f;
