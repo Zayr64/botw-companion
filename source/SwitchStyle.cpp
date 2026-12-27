@@ -1,4 +1,5 @@
 #include "SwitchStyle.h"
+#include "Localization.h"
 
 #include <algorithm>
 #include <cmath>
@@ -141,6 +142,15 @@ glm::vec3 SwitchStyle::TabTitleColor(bool active)
     return active ? Gold : TextDim;
 }
 
+std::string SwitchStyle::ButtonCaption(const std::string& name)
+{
+    if (name == "Up/Down")
+        return Localization::Get(Localization::Text::ButtonUpDown);
+    if (name == "Left/Right")
+        return Localization::Get(Localization::Text::ButtonLeftRight);
+    return name;
+}
+
 std::string SwitchStyle::ButtonGlyphs(Font& font, const std::string& name)
 {
     static const struct { const char* name; uint32_t first, second; } symbols[] = {
@@ -232,16 +242,16 @@ std::string SwitchStyle::SourceText(Source source, uint32_t saveTime, bool maste
                                     bool& hasDot)
 {
     hasDot = source != Source::Save;
-    const std::string mode = !masterMode ? "" : brief ? "Master \xC2\xB7 " : "Master Mode \xC2\xB7 ";
+    const std::string mode = masterMode ? (brief ? Localization::Get(Localization::Text::MasterBrief) : Localization::Get(Localization::Text::MasterMode)) : "";
     if (source == Source::Live)
     {
         dotColor = Good;
-        return mode + (brief || masterMode ? "Live" : "Live from the game");
+        return mode + (brief || masterMode ? Localization::Get(Localization::Text::LiveBrief) : Localization::Get(Localization::Text::LiveSource));
     }
     if (source == Source::Copy)
         dotColor = Warn;
     const std::string date = SaveDate(saveTime);
-    const std::string label = source == Source::Copy ? "Save copy" : "Save";
+    const std::string& label = source == Source::Copy ? Localization::Get(Localization::Text::SaveCopySource) : Localization::Get(Localization::Text::SaveSource);
     if (date.empty())
         return mode + label;
     return mode + (brief ? date : label + " \xC2\xB7 " + date);

@@ -98,6 +98,7 @@ namespace SwitchStyle
     // The Switch's own symbol of a button ("A", "ZL", "+", "<", "Up/Down"...; filled, as the HOME menu's bar draws
     // them) from the console's Nintendo Extension font, as UTF-8; "" when there is none or the font is missing.
     std::string ButtonGlyphs(Font& font, const std::string& name);
+    std::string ButtonCaption(const std::string& name);
     // The scale that draws those symbols `height` tall, and the baseline that centres them on `centerY`.
     float GlyphScale(Font& font, float height);
     float GlyphBaseline(Font& font, float scale, float centerY);

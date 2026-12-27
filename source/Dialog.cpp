@@ -69,7 +69,8 @@ void Dialog::Render()
     const int reason = static_cast<int>(m_Reason);
     std::string text = Localization::Get(Texts[reason]);
     // Why the game's memory could not be read
-    const std::string note = m_Reason == Reason::GameRunning ? SavefileIO::CurrentState.liveMessage : std::string();
+    const std::string note = m_Reason == Reason::GameRunning
+        ? Localization::LiveError(SavefileIO::CurrentState.liveMessage) : std::string();
     int lines = 1;
     for (char c : text)
         lines += c == '\n';
