@@ -27,6 +27,7 @@ trap list_skipped EXIT
 compiler="${CXX:-g++}"
 python3 tools/gen_language_catalog.py --check
 PYTHONDONTWRITEBYTECODE=1 python3 tests/test_language_catalog_generator.py
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_quest_givers.py
 sanitizers=()
 if [[ "${SANITIZE:-0}" == "1" ]]; then
     sanitizers=(-fsanitize=address,undefined -fno-omit-frame-pointer)
