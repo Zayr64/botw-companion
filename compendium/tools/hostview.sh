@@ -20,7 +20,7 @@ OUT="$HOME/hostview-build/${HOSTVIEW_BUILD:-compendium}"
 LIBDIR="${HOSTVIEW_LIBDIR:-/usr/lib/x86_64-linux-gnu}"
 mkdir -p "$OUT" "$OUTDIR"
 
-FLAGS=(-std=gnu++17 -O1 -g -Wall -Wno-unused-function -D__SWITCH__ -I"$HV/shim" -I"$REPO/include" -I"$REPO/source"
+FLAGS=(-std=gnu++17 -O1 -g -Wall -Wno-unused-function -D__SWITCH__ -DBOTW_HOSTVIEW -I"$HV/shim" -I"$REPO/include" -I"$REPO/source"
        -I"$REPO/compendium/source" -I"$REPO/compendium/app" -I"$REPO/tests")
 # HOSTVIEW_CXXFLAGS: more compiler flags (-D...), to look at a variant
 FLAGS+=(${HOSTVIEW_CXXFLAGS:-})
@@ -30,9 +30,9 @@ else
     FLAGS+=(-I/usr/include/freetype2)
 fi
 sed 's#"Graphics/InitGL.h"#"HostInitGL.h"#' "$REPO/compendium/app/CompendiumMain.cpp" > "$OUT/Main_host.cpp"
-SRCS=("$OUT/Main_host.cpp" "$HV/host.cpp" "$REPO/compendium/app/SaveSource.cpp" "$REPO/compendium/app/CompendiumLog.cpp"
+SRCS=("$OUT/Main_host.cpp" "$HV/host.cpp" "$REPO/compendium/app/SaveSource.cpp" "$REPO/compendium/app/CompendiumLog.cpp" "$REPO/compendium/app/CompendiumText.cpp"
       "$REPO/compendium/app/Icons.cpp" "$REPO/source/Utf8.cpp" "$REPO/source/ImageOverride.cpp"
-      "$REPO/source/LiveGameData.cpp" "$REPO/source/GameMemory.cpp" "$REPO/source/Measure.cpp" "$REPO/source/Dds.cpp" "$REPO/source/SwitchStyle.cpp"
+      "$REPO/source/LiveGameData.cpp" "$REPO/source/GameMemory.cpp" "$REPO/source/Measure.cpp" "$REPO/source/Dds.cpp" "$REPO/source/SwitchStyle.cpp" "$REPO/source/Localization.cpp" "$REPO/source/LanguageCatalog.cpp"
       "$REPO/source/SaveParser.cpp" "$REPO/source/SaveLoadDecision.cpp"
       "$HV/extra/HostCheatService.cpp")
 for f in "$REPO"/compendium/source/*.cpp; do SRCS+=("$f"); done

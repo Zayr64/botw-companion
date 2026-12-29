@@ -19,11 +19,11 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / russian.name
             doc = json.loads(russian.read_text(encoding="utf-8"))
-            doc["messages"]["resource.missing"] = "{wrong}"
+            doc["messages"]["map.metres"] = "{wrong}"
             path.write_text(json.dumps(doc), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "different parameters"):
                 generator.generate([english, path])
-            del doc["messages"]["resource.missing"]
+            del doc["messages"]["map.metres"]
             path.write_text(json.dumps(doc), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "missing"):
                 generator.generate([english, path])

@@ -7,6 +7,7 @@
 #include "HiddenShrines.h"
 #include "HinoxWeapons.h"
 #include "Localization.h"
+#include "LocalizedMap.h"
 #include "Legend.h"
 #include "Lynels.h"
 #include "Map.h"
@@ -135,14 +136,18 @@ void ObjectInfo::Render()
         ? Data::FindBossType(m_CompletionHash, Map::m_LoadMasterMode) : Data::BossType::Count;
     // So is a Lynel's.
     const Data::Lynel* lynel = m_Type == Data::ObjectType::Lynel ? Data::FindLynel(m_CompletionHash) : nullptr;
-    const std::string name = m_Chest != nullptr && m_Chest->item < Data::ChestItemNamesCount
+    std::string name = m_Chest != nullptr && m_Chest->item < Data::ChestItemNamesCount
         ? std::string(Data::ChestItemNames[m_Chest->item])
         : boss != Data::BossType::Count
         ? Localization::Get(static_cast<Text>(static_cast<int>(Text::RedHinox) + static_cast<int>(boss)))
         : lynel != nullptr
         ? Localization::Get(static_cast<Text>(
               static_cast<int>(Text::RedLynel) +
-              static_cast<int>(Data::LynelTypeAt(*lynel, SavefileIO::CurrentState.enemyLevel, Map::m_LoadMasterMode)))) : m_Name;
+              static_cast<int>(Data::LynelTypeAt(*lynel, SavefileIO::CurrentState.enemyLevel, Map::m_LoadMasterMode))))
+        : isShrine ? LocalizedMap::Shrine(m_CompletionHash, m_Name) : m_Name;
+    // A type may have the same name as its kind in another language: said once
+    if ((boss != Data::BossType::Count || lynel != nullptr) && name == title)
+        name.clear();
     // In the block the name is in the header, under the type; in the column, under the header
     float top = Ui::CardBlock ? Ui::CardHeaderNamed(m_Icon, 40.0f, title, name, Map::NearestRankText())
                               : Ui::CardHeader(m_Icon, 40.0f, title, Map::NearestRankText());
@@ -288,10 +293,12 @@ void ObjectInfo::Render()
         for (const QuestMap::Entry& entry : QuestMap::Entries())
             if (hidden->quest != 0 && entry.startHash == hidden->quest)
                 quest = &entry.name;
+        static const uint32_t castle = ShrineFlags::Crc32("CastleHarbor_DungeonAppear"); // one brazier, not torches
         if (quest != nullptr)
             top = Ui::Note(top, Localization::Get(Text::ShrineHiddenQuest) + *quest);
         else
             toDo(hidden->how == Data::HiddenHow::Ice             ? Text::ShrineIce
+                 : hidden->flag == castle                        ? Text::ShrineHiddenBrazier
                  : hidden->how == Data::HiddenHow::Torches       ? Text::ShrineHiddenTorches
                  : hidden->how == Data::HiddenHow::LuminousStone ? Text::ShrineHiddenLuminous
                                                                  : Text::ShrineHiddenSomeQuest);

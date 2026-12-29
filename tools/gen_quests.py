@@ -100,6 +100,13 @@ def read_rewards(path):
 
 def main():
     args = sys.argv[1:]
+    language = "USen"
+    if "--game-language" in args:
+        at = args.index("--game-language")
+        language = args[at + 1]
+        del args[at:at + 2]
+    if len(language) != 4 or not language.isascii() or not language.isalpha():
+        raise ValueError("Expected a four-letter game language such as USen or EUru")
     rewards = {}
     if "--rewards" in args:
         at = args.index("--rewards")
@@ -111,8 +118,8 @@ def main():
     dlc = pathlib.Path(args[1]) if len(args) > 1 else None
     title = nxfmt.sarc((romfs / "Pack/TitleBG.pack").read_bytes())
     quests = nxfmt.byml(title["Quest/QuestProduct.sbquestpack"])
-    boot = nxfmt.sarc((romfs / "Pack/Bootup_USen.pack").read_bytes())
-    msg = nxfmt.sarc(boot["Message/Msg_USen.product.ssarc"])
+    boot = nxfmt.sarc((romfs / f"Pack/Bootup_{language}.pack").read_bytes())
+    msg = nxfmt.sarc(boot[f"Message/Msg_{language}.product.ssarc"])
     places = nxfmt.msbt_texts(msg["StaticMsg/LocationMarker.msbt"])
     actor_names = {}
     for key in msg:

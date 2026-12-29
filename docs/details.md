@@ -136,6 +136,10 @@ python3 tools/gen_shrine_texts.py <romfs> > ~/botw-sd/shrines.txt
 python3 compendium/tools/gen_cook_data.py <romfs> ~/botw-sd/cook-data.txt <dlc romfs> --quests-consume <quests-consume.tsv>
 ```
 
+On a console in Russian the app also looks for `cook-data.ru.txt`, `quests.ru.txt` and `shrines.ru.txt` in the same
+folders: the same scripts with `--game-language EUru`, from a dump with the Russian text (`Pack/Bootup_EUru.pack`).
+Without them the names are in English ([localization.md](localization.md)).
+
 The pictures and the fonts are made the same way (the first needs Pillow too):
 
 ```bash

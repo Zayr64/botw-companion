@@ -6,6 +6,7 @@ The data is the game's own (ActorInfo, Cooking/CookData, English names), so the 
 repository: it is generated on the PC from the user's dump, outside the clone, and copied to the SD card.
 
 Usage: python gen_cook_data.py <romfs folder> <output file> [<dlc romfs folder>] [--quests-consume <tsv>]
+       [--game-language USen]
 With the Expansion Pass's folder, the armor view also knows its chests and shrines (armor_sources.py).
 --quests-consume: what the side quests take away, for the Reserve (a curation kept outside this repository: it names
 quests); without it the file has no QUEST lines, and a warning says so (until 0.2.12 it was read, silently, from the
@@ -91,6 +92,13 @@ def msbt_names(data):
 
 def main():
     args = sys.argv[1:]
+    language = "USen"
+    if "--game-language" in args:
+        at = args.index("--game-language")
+        language = args[at + 1]
+        del args[at:at + 2]
+    if len(language) != 4 or not language.isascii() or not language.isalpha():
+        raise ValueError("Expected a four-letter game language such as USen or EUru")
     consume = None
     if "--quests-consume" in args:
         at = args.index("--quests-consume")
@@ -111,7 +119,7 @@ def main():
             cook = oead.byml.from_binary(oead.yaz0.decompress(bytes(f.data)))
     names = {}
     effect_names = {}
-    for f in oead.Sarc((romfs / "Pack/Bootup_USen.pack").read_bytes()).get_files():
+    for f in oead.Sarc((romfs / f"Pack/Bootup_{language}.pack").read_bytes()).get_files():
         if f.name.endswith(".ssarc"):
             for m in oead.Sarc(oead.yaz0.decompress(bytes(f.data))).get_files():
                 if m.name.endswith(".msbt"):

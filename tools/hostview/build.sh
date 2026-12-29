@@ -14,7 +14,7 @@ OUT="$HOME/hostview-build/$NAME"
 LIBDIR="${HOSTVIEW_LIBDIR:-/usr/lib/x86_64-linux-gnu}"
 mkdir -p "$OUT/obj"
 
-FLAGS=(-std=gnu++17 -O1 -g -w -D__SWITCH__ -I"$HERE/shim" -I"$REPO/include" -I"$REPO/source" -I"$REPO/tests")
+FLAGS=(-std=gnu++17 -O1 -g -w -D__SWITCH__ -DBOTW_HOSTVIEW -I"$HERE/shim" -I"$REPO/include" -I"$REPO/source" -I"$REPO/tests")
 # HOSTVIEW_CXXFLAGS: more compiler flags (-D...), to look at a variant
 FLAGS+=(${HOSTVIEW_CXXFLAGS:-})
 # HOSTVIEW_COMPANION=1: the BotW Companion (the map and the Compendium in one app)

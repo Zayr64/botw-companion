@@ -5,6 +5,8 @@
 #include "EnemyPlaces.h"
 #include "HiddenShrines.h"
 #include "Lynels.h"
+#include "Localization.h"
+#include "LocalizedMap.h"
 #include "Map.h"
 #include "MapObject.hpp"
 #include "SavefileIO.h"
@@ -164,14 +166,14 @@ namespace
             if (Data::Shrines[i].hash == shrine)
             {
                 place.at = Map::m_Shrines[i].m_Position;
-                place.shrine = Data::Shrines[i].displayName;
+                place.shrine = LocalizedMap::Shrine(Data::Shrines[i].hash, Data::Shrines[i].displayName);
             }
         for (int i = 0; i < Data::DLCShrineCount; ++i)
             if (Data::DLCShrines[i].hash == shrine)
             {
                 place.at = Map::m_DLCShrines[i].m_Position;
                 const ShrineTexts::Entry* const texts = ShrineTexts::Find(shrine);
-                place.shrine = texts != nullptr ? texts->name : "DLC shrine";
+                place.shrine = texts != nullptr ? texts->name : Localization::Get(Localization::Text::BossDlcShrine);
             }
     }
 }
@@ -263,20 +265,20 @@ std::string MiniBosses::WhyNone(const std::string& actor, int kills)
     float level = 0.0f;
     switch (StatusOf(actor, level))
     {
-    case Status::Now: return "no fixed place, appears along the roads"; // the Blademasters
-    case Status::BloodMoon: return "all defeated, they return with the Blood Moon";
+    case Status::Now: return Localization::Get(Localization::Text::BossWanders); // the Blademasters
+    case Status::BloodMoon: return Localization::Get(Localization::Text::BossReturnsAtBloodMoon);
     case Status::Quest:
         // The Blights count twice: in the story, then in the Expansion Pass
         return actor == "Enemy_Golem_Fire_R" || actor == "Enemy_SandwormR" || actor == "Priest_Boss_Normal" ||
                        (kills > 0 && actor.compare(0, 15, "Enemy_SiteBoss_") == 0)
-                   ? "not on the map yet, part of a DLC quest"
-                   : "not on the map yet, part of a quest";
-    case Status::Level: return "appears after enemy level " + std::to_string(static_cast<int>(level));
+                   ? Localization::Get(Localization::Text::BossDlcQuest)
+                   : Localization::Get(Localization::Text::BossQuest);
+    case Status::Level: return Localization::Format("map.bossLevelRequirement", {{"level", std::to_string(static_cast<int>(level))}});
     case Status::Gone: break;
     }
     bool removed = false;
     EachPlace(actor, [&](const glm::vec2&, uint32_t, Now now) { removed = removed || now == Now::Removed; });
-    return removed ? "no longer available, its quest is complete"
-                   : "no longer available, replaced by stronger ones";
+    return removed ? Localization::Get(Localization::Text::BossRemoved)
+                   : Localization::Get(Localization::Text::BossReplaced);
 }
 #endif

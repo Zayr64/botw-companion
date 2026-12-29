@@ -17,10 +17,8 @@ int main()
     assert(Integer(ru, std::numeric_limits<std::int64_t>::min()) == "-9 223 372 036 854 775 808");
     assert(Decimal(ru, "12.5") == "12,5");
     assert(Decimal(English, "12.5") == "12.5");
-    assert(Format(ru, "map.fairyOffering", {{"amount", Integer(ru, 1000)}}) ==
-           "Подношение — 1 000 рупий.");
-    assert(Format(English, "map.fairyOffering", {{"amount", Integer(English, 1000)}}) ==
-           "Offering — 1,000 rupees.");
+    assert(Format(ru, "map.kilometres", {{"distance", Decimal(ru, "1.5")}}) == "1,5 км");
+    assert(Format(English, "map.kilometres", {{"distance", "1.5"}}) == "1.5 km");
     assert(Plural(English, "compendium.cookedPortions", 1) == "Cooked, 1 pot");
     assert(Plural(English, "compendium.cookedPortions", 2) == "Cooked, 2 pots");
     assert(Plural(ru, "compendium.cookedPortions", 0) == "Готовка, 0 порций");

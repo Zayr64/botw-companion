@@ -38,6 +38,11 @@
 #endif
 #include "CookData.h"
 #include "CompendiumSection.h"
+#include "CompendiumText.h"
+#include "ConsoleLanguage.h"
+#ifdef BOTW_COMPANION
+#include "LocalizedMap.h"
+#endif
 #ifdef BOTW_COMPANION
 #include "CompanionStatus.h"
 #endif
@@ -55,6 +60,14 @@
 #include "Armor.h"
 
 using namespace Compendium;
+using CompendiumText::ArmorEffectLabel;
+using CompendiumText::DisplayDishName;
+using CompendiumText::HeartCount;
+using CompendiumText::Hearts;
+using CompendiumText::Msg;
+using CompendiumText::Number;
+using CompendiumText::Wheels;
+using CompendiumText::T;
 
 namespace
 {
@@ -168,7 +181,12 @@ namespace
             return s;
         std::string t = s;
         while (!t.empty() && Width(t + "...", scale) > width)
-            t.pop_back();
+        {
+            size_t end = t.size() - 1;
+            while (end > 0 && (static_cast<unsigned char>(t[end]) & 0xC0) == 0x80)
+                --end;
+            t.resize(end);
+        }
         return t + "...";
     }
 
@@ -199,42 +217,18 @@ namespace
         return lines;
     }
 
-    std::string Number(int32_t n)
+    // A line of details: cut when it is too long, as always in English; another language may take more lines
+    std::vector<std::string> DetailLines(const std::string& text, float width)
     {
-        char buf[32];
-        snprintf(buf, sizeof(buf), "%d", n < 0 ? -n : n);
-        std::string digits = buf;
-        std::string out;
-        for (size_t i = 0; i < digits.size(); i++)
-        {
-            if (i > 0 && (digits.size() - i) % 3 == 0)
-                out += ',';
-            out += digits[i];
-        }
-        return n < 0 ? "-" + out : out;
+        if (Localization::ActiveLanguage() == LanguageCatalog::English)
+            return {Fit(text, SmallText, width)};
+        return Wrap(text, SmallText, width);
     }
 
     std::string Clock(int32_t seconds)
     {
         char buf[16];
         snprintf(buf, sizeof(buf), "%d:%02d", seconds / 60, seconds % 60);
-        return buf;
-    }
-
-    std::string Hearts(int32_t quarters)
-    {
-        char buf[16];
-        if (quarters % 4 == 0)
-            snprintf(buf, sizeof(buf), "%d", quarters / 4);
-        else
-            snprintf(buf, sizeof(buf), "%.2f", quarters / 4.0);
-        return buf;
-    }
-
-    std::string Wheels(int32_t units, int perWheel)
-    {
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%.1f", static_cast<double>(units) / perWheel);
         return buf;
     }
 
@@ -419,7 +413,7 @@ namespace
         const char* label = app.reserve->Label(hash);
         if (label[0])
             return label;
-        return a ? a->name : "?";
+        return a ? (CompendiumText::IsRussian() ? T(Msg::UnnamedItem) : a->name) : "?";
     }
 
     // A new game's pouch has nothing to cook with (0.2.20).
@@ -500,16 +494,16 @@ namespace
         return parts;
     }
 
-    std::string Strength(const CookResult& r)
+    std::string Strength(const CookResult& r, bool shortStamina = false)
     {
         switch (r.effect)
         {
         case LifeMaxUp:
-            return "+" + std::to_string(r.vitality / 4) + (r.vitality / 4 == 1 ? " yellow heart" : " yellow hearts");
-        case GutsRecover: return Wheels(r.vitality, 1000) + " wheels";
-        case ExGutsMaxUp: return "+" + Wheels(r.vitality, 5) + " wheels";
-        case EffectNone: return Hearts(r.life) + " hearts";
-        default: return "Lv " + std::to_string(r.vitality) + "  " + Clock(r.time);
+            return "+" + HeartCount(r.vitality, true);
+        case GutsRecover: return Wheels(r.vitality, 1000) + (shortStamina ? T(Msg::WheelsShort) : T(Msg::WheelsOfStamina));
+        case ExGutsMaxUp: return "+" + Wheels(r.vitality, 5) + (shortStamina ? T(Msg::WheelsShort) : T(Msg::WheelsOfStamina));
+        case EffectNone: return HeartCount(r.life);
+        default: return T(Msg::Lv) + std::to_string(r.vitality) + "  " + Clock(r.time);
         }
     }
 
@@ -622,10 +616,10 @@ namespace
 
     bool Load(App& app)
     {
-        FILE* f = fopen(DataPath, "rb");
+        FILE* f = fopen(Localization::ResourcePath(DataPath).c_str(), "rb");
         if (!f)
         {
-            app.error = "The game data is missing\nCopy cook-data.txt to switch/botw-compendium on the SD card.";
+            app.error = T(Msg::MissingCookData);
             return false;
         }
         std::string text;
@@ -642,7 +636,7 @@ namespace
         if (!app.cook->Load(text.data(), text.size(), error, sizeof(error)) ||
             !app.reserve->Load(text.data(), text.size(), error, sizeof(error)))
         {
-            app.error = std::string("cook-data.txt could not be read\n") + error;
+            app.error = std::string(T(Msg::UnreadableCookData)) + "\n" + error;
             return false;
         }
 
@@ -653,7 +647,9 @@ namespace
         app.loaded = SaveSource::Load();
         if (app.loaded.kind == SaveSource::Kind::None || !app.save.Load(app.loaded.bytes.data(), app.loaded.bytes.size()))
         {
-            app.error = app.loaded.message.empty() ? "The save could not be read" : "The save could not be read\n" + app.loaded.message;
+            app.error = T(Msg::TheSaveCouldNotBeRead);
+            if (!app.loaded.message.empty())
+                app.error += "\n" + app.loaded.message;
             return false;
         }
         app.pouch.resize(PouchSize);
@@ -674,7 +670,7 @@ namespace
         app.armorData.reset(new ArmorData());
         if (!app.armorData->Load(text.data(), text.size(), error, sizeof(error)))
         {
-            app.error = std::string("cook-data.txt could not be read\n") + error;
+            app.error = std::string(T(Msg::UnreadableCookData)) + "\n" + error;
             return false;
         }
         app.armor.reset(new ArmorPlan());
@@ -719,19 +715,19 @@ namespace
         Log("Dishes made: " + std::to_string(app.dishCount.made) + " of " + std::to_string(app.dishCount.all));
 
         app.goals = {
-            {"Mighty", "attack up", AttackUp, GoalKind::Effect, {}, {}, {}},
-            {"Tough", "defense up", DefenseUp, GoalKind::Effect, {}, {}, {}},
-            {"Hasty", "speed up", MovingSpeed, GoalKind::Effect, {}, {}, {}},
-            {"Sneaky", "stealth up", Quietness, GoalKind::Effect, {}, {}, {}},
-            {"Chilly", "heat resistance", ResistHot, GoalKind::Effect, {}, {}, {}},
-            {"Spicy", "cold resistance", ResistCold, GoalKind::Effect, {}, {}, {}},
-            {"Electro", "shock resistance", ResistElectric, GoalKind::Effect, {}, {}, {}},
-            {"Fireproof", "flame guard", Fireproof, GoalKind::Effect, {}, {}, {}},
-            {"Hearty", "yellow hearts", LifeMaxUp, GoalKind::Effect, {}, {}, {}},
-            {"Enduring", "extra stamina", ExGutsMaxUp, GoalKind::Effect, {}, {}, {}},
-            {"Energizing", "refill your stamina", GutsRecover, GoalKind::Stamina, {}, {}, {}},
-            {"Full heal", "heal your hearts", EffectNone, GoalKind::Hearts, {}, {}, {}},
-            {"New dishes", "never made", EffectNone, GoalKind::New, {}, {}, {}},
+            {T(Msg::Mighty), T(Msg::AttackUp), AttackUp, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Tough), T(Msg::DefenseUp), DefenseUp, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Hasty), T(Msg::SpeedUp), MovingSpeed, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Sneaky), T(Msg::StealthUp), Quietness, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Chilly), T(Msg::HeatResistance), ResistHot, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Spicy), T(Msg::ColdResistance), ResistCold, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Electro), T(Msg::ShockResistance), ResistElectric, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Fireproof), T(Msg::FlameGuard), Fireproof, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Hearty), T(Msg::YellowHearts), LifeMaxUp, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Enduring), T(Msg::ExtraStamina), ExGutsMaxUp, GoalKind::Effect, {}, {}, {}},
+            {T(Msg::Energizing), T(Msg::RefillYourStamina), GutsRecover, GoalKind::Stamina, {}, {}, {}},
+            {T(Msg::FullHeal), T(Msg::HealYourHearts), EffectNone, GoalKind::Hearts, {}, {}, {}},
+            {T(Msg::NewDishes), T(Msg::NeverMade), EffectNone, GoalKind::New, {}, {}, {}},
         };
 
         // Reserve rows: every material by name, alphabetically.
@@ -854,20 +850,20 @@ namespace
         // Each tab with the icon of the game's pause menu for it (on the SD, from the dump; without it, the title
         // alone): the pot of the dishes, the apple of the materials, a rupee, a skull; for the armor (0.2.3), the shirt.
         const bool companion = g_section >= 0;
-        const char* compendiumTabs[] = {"Dishes", "Reserve", "Sell", "EXP"};
+        constexpr Msg compendiumTabs[] = {Msg::Dishes, Msg::Reserve, Msg::Sell, Msg::EXP};
         const char* compendiumIcons[] = {"tab-dishes", "tab-reserve", "tab-sell", "tab-exp"};
-        const char* companionTabs[] = {"Map", "Dishes", "Armor", "Reserve", "Sell", "EXP"};
+        constexpr Msg companionTabs[] = {Msg::MapTab, Msg::Dishes, Msg::ArmorTab, Msg::Reserve, Msg::Sell, Msg::EXP};
         const char* companionIcons[] = {"tab-map", "tab-dishes", "tab-armor", "tab-reserve", "tab-sell", "tab-exp"};
-        const char* const* tabs = companion ? companionTabs : compendiumTabs;
+        const Msg* tabs = companion ? companionTabs : compendiumTabs;
         const char* const* tabIcons = companion ? companionIcons : compendiumIcons;
         const int tabCount = companion ? 6 : 4;
         const int activeTab = companion ? g_section : app.tab;
-        const float tabScale = 0.46f, tabBaseline = 36.0f, icon = 30.0f, iconGap = 5.0f, tabGap = 4.0f;
+        float tabScale = 0.46f;
+        const float tabBaseline = 36.0f, icon = 30.0f, iconGap = 5.0f, tabGap = 4.0f;
         // The companion has one more tab, with its icon: they are closer (0.1.7).
         float pad = companion ? 8.0f : 12.0f;
-        const float cap = SwitchStyle::CapHeight(*g_font, tabScale);
         auto contentW = [&](int i) {
-            return Width(SwitchStyle::Title(*g_font, tabs[i]), tabScale) + (Icons::HasUi(tabIcons[i]) ? icon + iconGap : 0.0f);
+            return Width(SwitchStyle::Title(*g_font, T(tabs[i])), tabScale) + (Icons::HasUi(tabIcons[i]) ? icon + iconGap : 0.0f);
         };
         auto tabsW = [&]() {
             float w = 0.0f;
@@ -903,7 +899,7 @@ namespace
         const bool master = false;
 #endif
         // The title gets shorter when the zoom leaves no room for it; the companion has the sections in its place.
-        std::string title = companion ? std::string() : std::string("BotW Compendium");
+        std::string title = companion ? std::string() : T(Msg::CompendiumTitle);
         float statusW = 0.0f;
 #ifdef BOTW_COMPANION
         const std::vector<StatusItem> status = StatusItems();
@@ -913,7 +909,7 @@ namespace
             return ScreenW - ((companion ? 24 - pad : 24) + (title.empty() ? 0.0f : Width(title, 0.62f) + 16) + tabsW() + 12 + rupeesW + statusW + 16);
         };
         if (!source.empty() && !title.empty() && SwitchStyle::ChipWidth(*g_font, source, hasDot, master) + 16 > room())
-            title = "Compendium";
+            title = T(Msg::Compendium);
         if (!source.empty() && SwitchStyle::ChipWidth(*g_font, source, hasDot, master) + 16 > room())
             source = companion && g_section == 0 ? g_mapSourceBrief : SourceText(app, true, dot, hasDot);
         // Only with many rupees and fairies: the tabs come closer before the source is left out.
@@ -921,6 +917,10 @@ namespace
             pad = 5.0f;
         if (!source.empty() && SwitchStyle::ChipWidth(*g_font, source, hasDot, master) + 16 > room())
             source.clear();
+        // The titles of another language may be longer: smaller when they do not fit
+        while (Localization::ActiveLanguage() != LanguageCatalog::English && room() < 0 && tabScale > 0.34f)
+            tabScale -= 0.02f;
+        const float cap = SwitchStyle::CapHeight(*g_font, tabScale);
         float x = 24;
         if (!title.empty())
         {
@@ -943,7 +943,7 @@ namespace
                 Icons::Ui(tabIcons[i], tx, tabBaseline - cap * 0.5f - icon * 0.5f, icon, glm::vec4(c, 1.0f));
                 tx += icon + iconGap;
             }
-            Text(SwitchStyle::Title(*g_font, tabs[i]), tx, tabBaseline, tabScale, SwitchStyle::TabTitleColor(active));
+            Text(SwitchStyle::Title(*g_font, T(tabs[i])), tx, tabBaseline, tabScale, SwitchStyle::TabTitleColor(active));
             x += w + tabGap;
         }
         float right = ScreenW - 16;
@@ -999,57 +999,56 @@ namespace
     {
         std::vector<Hint> hints;
         if (g_section >= 0 || (!app.loading && app.error.empty()))
-            hints.push_back({"L R", g_section >= 0 ? "section" : "tab", 1});
+            hints.push_back({"L R", g_section >= 0 ? T(Msg::SectionHint) : T(Msg::Tab), 1});
         if (!app.loading && app.error.empty())
         {
             if (app.tab != 2 || RowCount(app) > 0)
-                hints.push_back({app.tab == 3 ? "Up/Down Left/Right" : "Up/Down", "move", 0});
+                hints.push_back({app.tab == 3 ? "Up/Down Left/Right" : "Up/Down", T(Msg::Move), 0});
             // A list in groups scrolls once its items and titles pass what it shows (until 0.2.8 the items alone).
             if (HasPages(app))
-                hints.push_back({"Left/Right", "page", 2});
+                hints.push_back({"Left/Right", T(Msg::Page), 2});
             if (app.tab == 0)
             {
                 const std::string other = DishToggleHint(app);
                 if (!other.empty())
                     hints.push_back({"A", other, 3});
-                hints.push_back({"Y", app.wholePouch ? "ingredients: whole pouch" : "ingredients: free only", 3});
+                hints.push_back({"Y", app.wholePouch ? T(Msg::IngredientsWholePouch) : T(Msg::IngredientsFreeOnly), 3});
             }
             if (app.tab == 2 && app.prizedFree > 0)
-                hints.push_back({"Y", app.sellPrized ? "valuable critters: sold" : "valuable critters: kept", 3});
+                hints.push_back({"Y", app.sellPrized ? T(Msg::ValuableCrittersSold) : T(Msg::ValuableCrittersKept), 3});
 #ifdef BOTW_COMPANION
             if (app.tab == 4)
             {
                 if (ArmorGroups(app).size() > 1) // a new game has one: what is missing
-                    hints.push_back({"ZL ZR", "group", 3});
+                    hints.push_back({"ZL ZR", T(Msg::Group), 3});
                 if (ArmorOnMap(app))
-                    hints.push_back({"A", "show on map", 3});
+                    hints.push_back({"A", T(Msg::ShowOnMap), 3});
             }
             else if (app.tab != 3 && app.tab != 2)
-                hints.push_back({"X", "other needs", 3, app.countHidden ? 1 : 0});
+                hints.push_back({"X", T(Msg::OtherNeeds), 3, app.countHidden ? 1 : 0});
             if (app.tab == 1 && ReserveOnMap(app))
-                hints.push_back({"A", "show on map", 3});
+                hints.push_back({"A", T(Msg::ShowOnMap), 3});
             if (app.tab == 1 && ReserveHasAreas(app))
-                hints.push_back({"Y", "best areas", 3});
+                hints.push_back({"Y", T(Msg::BestAreas), 3});
             if (app.tab == 3 && ExpGroupsOf(app).size() > 1)
-                hints.push_back({"ZL ZR", "group", 3});
+                hints.push_back({"ZL ZR", T(Msg::Group), 3});
             if (app.tab == 3 && RowCount(app) > 0)
-                hints.push_back({"A", ExpOnMap(app) ? "show on map" : "details", 3});
+                hints.push_back({"A", ExpOnMap(app) ? T(Msg::ShowOnMap) : T(Msg::Details), 3});
             if (app.loaded.gameRunning)
-                hints.push_back({"-", "sync", 1}); // as on the map: only with the game running behind the app
+                hints.push_back({"-", T(Msg::Sync), 1}); // as on the map: only with the game running behind the app
 #else
             if (app.tab == 1 && app.armor)
-                hints.push_back({"Y", app.armorView ? "materials" : "armor", 3});
+                hints.push_back({"Y", app.armorView ? T(Msg::Materials) : T(Msg::Armor), 3});
             if (app.tab == 1 && app.armorView)
-                hints.push_back({"X", "only missing", 3, app.armorMissingOnly ? 1 : 0});
+                hints.push_back({"X", T(Msg::OnlyMissing), 3, app.armorMissingOnly ? 1 : 0});
             else if (app.tab != 3 && app.tab != 2)
-                hints.push_back({"X", "other needs", 3, app.countHidden ? 1 : 0});
+                hints.push_back({"X", T(Msg::OtherNeeds), 3, app.countHidden ? 1 : 0});
 #endif
         }
-        hints.push_back({"+", "exit", 2});
+        hints.push_back({"+", T(Msg::Exit), 2});
         if (g_section >= 0) // BotW Companion: with a capital, as in the map's footer (0.1.7)
             for (Hint& h : hints)
-                if (!h.label.empty())
-                    h.label[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(h.label[0])));
+                CompendiumText::Capitalize(h.label);
         return hints;
     }
 
@@ -1087,11 +1086,12 @@ namespace
             return w;
         }
         const float pad = 8.0f;
-        const float w = Width(name, scale) + 2 * pad;
+        const std::string caption = SwitchStyle::ButtonCaption(name);
+        const float w = Width(caption, scale) + 2 * pad;
         if (draw)
         {
             RoundRect(x, ScreenH - FooterH + 10, w, FooterH - 20, 7, SwitchStyle::Lift(0.16f));
-            Text(name, x + pad, ScreenH - 16, scale, TextColor);
+            Text(caption, x + pad, ScreenH - 16, scale, TextColor);
         }
         return w;
     }
@@ -1104,7 +1104,7 @@ namespace
 #endif
         const float scale = SmallText;
         const float keyGap = 7.0f;
-        const float gap = 18.0f;
+        float gap = 18.0f;
         auto keysW = [&](const Hint& h) {
             float w = 0.0f;
             for (const std::string& k : Keys(h.keys))
@@ -1120,6 +1120,9 @@ namespace
                 w += hintW(h) + gap;
             return w;
         };
+        // The hints of another language are longer: closer together before one is left out
+        if (Localization::ActiveLanguage() != LanguageCatalog::English && total() > ScreenW - 48)
+            gap = 10.0f;
         // With a big zoom not every hint fits: moving and tabs go first, they are learned on the first day.
         while (total() > ScreenW - 48 && hints.size() > 1)
         {
@@ -1166,8 +1169,8 @@ namespace
         // 0.1.15: where the numbers come from went to the top right, as in BotW Unexplored; here, while X or Y have
         // the dishes cooked again, that it is being done.
         const float baseline = ScreenH - FooterH * 0.5f + SwitchStyle::CapHeight(*g_font, SmallText) * 0.5f;
-        if (app.computing && Width("Cooking again...", SmallText) <= hintsStart - 24 - 28)
-            Text("Cooking again...", 24, baseline, SmallText, Accent);
+        if (app.computing && Width(T(Msg::CookingAgain), SmallText) <= hintsStart - 24 - 28)
+            Text(T(Msg::CookingAgain), 24, baseline, SmallText, Accent);
     }
 
     // The result of a dish on one line, with the game's icons: effect, hearts. Returns the x after it.
@@ -1182,14 +1185,14 @@ namespace
             if (timed)
             {
                 // The level, then the time in the game's green, with its clock.
-                x = Text("Lv " + std::to_string(r.vitality), x + icon + 6, baseline, scale, Gold) + 16;
+                x = Text(T(Msg::Lv) + std::to_string(r.vitality), x + icon + 6, baseline, scale, Gold) + 16;
                 Icons::Ui("clock", x, top + 2, icon - 4, glm::vec4(TimeGreen, 1.0f));
                 x = Text(Clock(r.time), x + icon, baseline, scale, TimeGreen) + 18;
             }
             else
                 x = Text(Strength(r), x + icon + 6, baseline, scale, Gold) + 18;
             if (r.effect == LifeMaxUp)
-                return Text("and every heart", x, baseline, scale * 0.9f, TextDim);
+                return Text(T(Msg::AndEveryHeart), x, baseline, scale * 0.9f, TextDim);
         }
         Icons::Ui("heart", x, top, icon, HeartRed);
         return Text(Hearts(r.life), x + icon + 6, baseline, scale, Gold);
@@ -1204,30 +1207,30 @@ namespace
         if (r.critBonuses & static_cast<uint8_t>(CritBonus::Life))
         {
             const int32_t more = Cook(*app.cook, d.items, d.itemCount, CritBonus::Life).life - r.life;
-            options.push_back(more > 0 ? "+" + Hearts(more) + " hearts" : std::string("more hearts"));
+            options.push_back(more > 0 ? "+" + HeartCount(more) : std::string(T(Msg::MoreHearts)));
         }
         if (r.critBonuses & static_cast<uint8_t>(CritBonus::Vitality))
         {
             const int32_t more = Cook(*app.cook, d.items, d.itemCount, CritBonus::Vitality).vitality - r.vitality;
             if (more <= 0)
-                options.push_back("a stronger effect");
+                options.push_back(T(Msg::AStrongerEffect));
             else if (r.effect == LifeMaxUp)
-                options.push_back("+" + Hearts(more) + (more == 4 ? " yellow heart" : " yellow hearts"));
+                options.push_back("+" + HeartCount(more, true));
             else if (r.effect == GutsRecover)
-                options.push_back("+" + Wheels(more, 1000) + " wheels");
+                options.push_back("+" + Wheels(more, 1000) + T(Msg::WheelsOfStamina));
             else if (r.effect == ExGutsMaxUp)
-                options.push_back("+" + Wheels(more, 5) + " wheels");
+                options.push_back("+" + Wheels(more, 5) + T(Msg::WheelsOfStamina));
             else
-                options.push_back("+" + std::to_string(more) + (more == 1 ? " level" : " levels"));
+                options.push_back("+" + std::to_string(more) + (more == 1 ? T(Msg::BonusLevel) : T(Msg::BonusLevels)));
         }
         if (r.critBonuses & static_cast<uint8_t>(CritBonus::Time))
         {
             const int32_t more = Cook(*app.cook, d.items, d.itemCount, CritBonus::Time).time - r.time;
-            options.push_back(more > 0 ? "+" + Clock(more) : std::string("more time"));
+            options.push_back(more > 0 ? "+" + Clock(more) : std::string(T(Msg::MoreTime)));
         }
-        std::string crit = "Critical " + std::to_string(std::min(100, static_cast<int>(r.critChance))) + "%";
+        std::string crit = T(Msg::Critical) + std::to_string(std::min(100, static_cast<int>(r.critChance))) + "%";
         for (size_t i = 0; i < options.size(); i++)
-            crit += (i == 0 ? ": " : " or ") + options[i];
+            crit += (i == 0 ? ": " : T(Msg::Or)) + options[i];
         return crit;
     }
 
@@ -1259,11 +1262,11 @@ namespace
     float DrawDish(const App& app, const FoundDish& d, float x, float top, float width, const std::string& title)
     {
         char name[96];
-        DishName(*app.cook, d.result, name, sizeof(name));
+        DisplayDishName(*app.cook, d.result, name, sizeof(name));
         Text(Fit(title, SmallText, width), x, top, SmallText, Accent);
         if (NeverMade(*app.cook, app.save, d.result.actor)) // 0.2.17
         {
-            const std::string mark = "NEVER MADE";
+            const std::string mark = T(Msg::NEVERMADE);
             const float w = Width(mark, SmallText) + 18, after = x + Width(Fit(title, SmallText, width), SmallText) + 12;
             const bool beside = after + w <= x + width;
             const float left = beside ? after : x + width - w, y = beside ? top - 17 : top + 150;
@@ -1300,7 +1303,7 @@ namespace
                 const MaterialPlan* m = app.plan->Find(p.item);
                 const int32_t reserved = m ? p.count - m->Free(mask) : 0;
                 if (reserved > 0)
-                    held = std::to_string(std::min(reserved, p.count)) + " reserved";
+                    held = std::to_string(std::min(reserved, p.count)) + T(Msg::Reserved);
             }
             const float heldWidth = held.empty() ? 0.0f : Width(held, SmallText) + 16;
             Icons::Item(ActorName(app, p.item), x + 4, y - 7 - icon / 2, icon);
@@ -1341,23 +1344,23 @@ namespace
     // The short result in the list on the left.
     std::string Summary(const App& app, const Goal& g, bool& found)
     {
-        const char* nothing = app.wholePouch ? "nothing" : "nothing free";
+        const char* nothing = app.wholePouch ? T(Msg::Nothing) : T(Msg::NothingFree);
         switch (g.kind)
         {
         case GoalKind::Effect:
             found = g.result.found;
-            return found ? Strength(g.result.best.result) : nothing;
+            return found ? Strength(g.result.best.result, true) : nothing;
         case GoalKind::Hearts:
             found = g.target.found || g.hearty.found;
             if (g.target.found)
-                return Hearts(g.target.dish.result.life) + " hearts";
-            return g.hearty.found ? "hearty dish" : nothing;
+                return HeartCount(g.target.dish.result.life);
+            return g.hearty.found ? T(Msg::HeartyDish) : nothing;
         case GoalKind::Stamina:
             found = g.target.found;
-            return found ? Strength(g.target.dish.result) : nothing;
+            return found ? Strength(g.target.dish.result, true) : nothing;
         case GoalKind::New:
             found = !g.fresh.empty();
-            return found ? std::to_string(g.fresh.size()) + " to cook" : nothing;
+            return found ? CompendiumText::NewDishCount(static_cast<int>(g.fresh.size())) : nothing;
         }
         found = false;
         return "";
@@ -1373,10 +1376,10 @@ namespace
         {
             if (!g.result.found)
                 break;
-            shown.push_back({&g.result.best, "BEST", "best"});
+            shown.push_back({&g.result.best, T(Msg::BEST), T(Msg::Best)});
             const FoundDish& c = g.result.cheapest;
             if (c.itemCount > 0 && c.cost < g.result.best.cost)
-                shown.push_back({&c, "CHEAPEST AS STRONG", "cheapest"});
+                shown.push_back({&c, T(Msg::CHEAPESTASSTRONG), T(Msg::Cheapest)});
             break;
         }
         case GoalKind::Hearts:
@@ -1385,12 +1388,12 @@ namespace
             const std::string all = Hearts(app.maxHearts);
             if (g.target.found)
                 shown.push_back({&g.target.dish,
-                                 g.target.reached ? "CHEAPEST TO HEAL " + target + " OF " + all + " HEARTS"
-                                                  : "NOTHING HEALS " + target + " HEARTS: THE MOST",
-                                 "cheapest"});
+                                 g.target.reached ? Localization::Format("compendium.cheapestHeal", {{"target", target}, {"total", all}})
+                                                  : Localization::Format("compendium.maxHeal", {{"target", target}}),
+                                 T(Msg::Cheapest)});
             // Its result line says the rest: "and every heart".
             if (g.hearty.found)
-                shown.push_back({&g.hearty.dish, "OR ANY YELLOW-HEART DISH", "yellow hearts"});
+                shown.push_back({&g.hearty.dish, T(Msg::ORANYYELLOWHEARTDISH), T(Msg::YellowHearts)});
             break;
         }
         case GoalKind::Stamina:
@@ -1398,9 +1401,9 @@ namespace
             const std::string wheels = Wheels(StaminaTarget(app), 1000);
             if (g.target.found)
                 shown.push_back({&g.target.dish,
-                                 g.target.reached ? "CHEAPEST TO REFILL YOUR " + wheels + " WHEELS"
-                                                  : "NOTHING REFILLS " + wheels + " WHEELS: THE MOST",
-                                 "cheapest"});
+                                 g.target.reached ? Localization::Format("compendium.cheapestStamina", {{"target", wheels}})
+                                                  : Localization::Format("compendium.maxStamina", {{"target", wheels}}),
+                                 T(Msg::Cheapest)});
             break;
         }
         case GoalKind::New: break; // a list of its own (DrawNewDishes)
@@ -1414,7 +1417,7 @@ namespace
         float label = 0.0f;
         for (const Goal& g : app.goals)
             label = std::max(label, Width(g.label, 0.44f));
-        const float w = 64 + label + 24 + Width("+20 yellow hearts", 0.38f) + 28;
+        const float w = 64 + label + 24 + Width(T(Msg::Label20YellowHearts), 0.38f) + 28;
         return std::min(ScreenW * 0.45f, std::max(w, std::min(400.0f, ScreenW * 0.3125f)));
     }
 
@@ -1475,7 +1478,7 @@ namespace
         if (app.goals.empty())
             return "";
         if (app.goals[app.cursor[0]].kind == GoalKind::New)
-            return NewDishPages(app) > 1 ? "next page" : "";
+            return NewDishPages(app) > 1 ? T(Msg::NextPage) : "";
         if (TwoDishColumns(app))
             return "";
         const std::vector<ShownDish> shown = ShownDishes(app, app.goals[app.cursor[0]]);
@@ -1506,9 +1509,9 @@ namespace
                 Icons::Ui(g.kind == GoalKind::Hearts ? "heart" : (g.effect == LifeMaxUp ? "heart" : EffectIcon(g.effect)), 18,
                           y + (rowH - 4 - icon) / 2, icon, EffectTint(g.kind == GoalKind::Hearts ? EffectNone : g.effect));
             const float baseline = y + (rowH - 4) / 2 + 7;
-            Text(g.label, 24 + icon, baseline, 0.44f, TextColor);
             bool found = false;
             const std::string summary = Summary(app, g, found);
+            Text(Fit(g.label, 0.44f, std::max(0.0f, listW - 28 - Width(summary, 0.38f) - 12 - (24 + icon))), 24 + icon, baseline, 0.44f, TextColor);
             Text(summary, listW - 28, baseline, 0.38f, found ? Gold : TextDim, ALIGN_RIGHT);
         }
 
@@ -1519,16 +1522,18 @@ namespace
         std::string heading = std::string(g.label) + " (" + g.detail + ")";
         if (g.kind == GoalKind::New)
         {
-            heading = "Made: " + std::to_string(app.dishCount.made) + " of " + std::to_string(app.dishCount.all) + " dishes";
+            heading = Localization::Format("compendium.dishProgress",
+                {{"current", std::to_string(app.dishCount.made)}, {"total", std::to_string(app.dishCount.all)}});
             if (NewDishPages(app) > 1)
-                heading += "   page " + std::to_string(std::min(app.dishPage, NewDishPages(app) - 1) + 1) + " of " +
-                           std::to_string(NewDishPages(app));
+                heading += Localization::Format("compendium.dishPage",
+                    {{"current", std::to_string(std::min(app.dishPage, NewDishPages(app) - 1) + 1)},
+                     {"total", std::to_string(NewDishPages(app))}});
         }
         Text(Fit(heading, 0.40f, width), x, y, 0.40f, TextDim);
         if (app.wholePouch)
         {
             // Beside the heading when there is room, else under it; over the new dishes always under, as their pages count.
-            const std::string warn = "Whole pouch: may use what the Reserve tab holds back";
+            const std::string warn = T(Msg::WholePouchMayUseWhatTheReserve);
             if (g.kind != GoalKind::New && Width(heading, 0.40f) + 32 + Width(warn, SmallText) <= width)
                 Text(warn, ScreenW - 40, y, SmallText, Warn, ALIGN_RIGHT);
             else
@@ -1537,11 +1542,10 @@ namespace
                 Text(Fit(warn, SmallText, width), x, y, SmallText, Warn);
             }
         }
-        const std::string nothing = !HasIngredients(app) ? "No ingredients in the pouch yet."
-                                    : app.wholePouch  ? "Nothing in the pouch makes this."
-                                    : app.countHidden ? "Nothing free makes this. Y searches the whole pouch, X stops "
-                                                        "counting the other needs."
-                                                      : "Nothing free makes this. Y searches the whole pouch.";
+        const std::string nothing = !HasIngredients(app) ? T(Msg::NoIngredientsInThePouchYet)
+                                    : app.wholePouch  ? T(Msg::NothingInThePouchMakesThis)
+                                    : app.countHidden ? std::string(T(Msg::NothingFreeMakesThisYSearchesThe)) + T(Msg::CountingTheOtherNeeds)
+                                                      : T(Msg::NothingFreeMakesThisYSearchesThe2);
         const std::vector<ShownDish> shown = ShownDishes(app, g);
         if (!g.fresh.empty())
             DrawNewDishes(app, g, x, y + 18, width);
@@ -1554,7 +1558,8 @@ namespace
             const size_t i = std::min(static_cast<size_t>(app.dishPage), shown.size() - 1);
             std::string title = shown[i].title;
             if (shown.size() > 1)
-                title += "   " + std::to_string(i + 1) + " of " + std::to_string(shown.size());
+                title += Localization::Format("compendium.dishVariant",
+                    {{"current", std::to_string(i + 1)}, {"total", std::to_string(shown.size())}});
             DrawDish(app, *shown[i].dish, x, y + 42, width, title);
         }
     }
@@ -1751,9 +1756,9 @@ namespace
         if (u.tier != OwnedReachable && u.tier != ArmorNotOwned)
             return "";
         if (u.toStar == 0)
-            return "make";
+            return T(Msg::Make);
         const std::string stars = Stars(std::max(1, u.fromStar), u.toStar);
-        return u.fromStar == 0 ? "make, " + stars : stars;
+        return u.fromStar == 0 ? std::string(T(Msg::Make)) + ", " + stars : stars;
     }
 
     // What a material asks for, by its group: for the upgrades of the armor in the pouch only the upgrades (as the group
@@ -1793,7 +1798,7 @@ namespace
     std::string GoalText(const ReserveItem& it, const ReserveGoal& g, bool detail)
     {
         if (it.group == 2 && g.spare > 0)
-            return detail ? Number(g.spare) + " spare" : "+" + Number(g.spare);
+            return detail ? Number(g.spare) + T(Msg::Spare) : "+" + Number(g.spare);
         if (g.goal == 0)
             return std::string();
         return Number(g.have) + "/" + Number(g.goal);
@@ -1818,7 +1823,7 @@ namespace
         for (int i = 0; i < count; i++)
         {
             const Data::PlaceGroup& group = Data::PlaceGroups[first[i].group];
-            text += (i > 0 ? " \xC2\xB7 " : "") + std::string(group.label);
+            text += (i > 0 ? " \xC2\xB7 " : "") + std::string(LocalizedMap::MaterialSource(group.label));
             if (group.kind == Data::PlaceKind::Points)
                 text += " " + Number(group.count);
         }
@@ -1912,8 +1917,12 @@ namespace
         const std::string where = SourcesText(m.item, !app.loaded.normalMode);
         if (!where.empty())
         {
-            Text(Fit(where, SmallText, width), x, y - 10, SmallText, Accent);
-            y += 24;
+            for (const std::string& line : DetailLines(where, width))
+            {
+                Text(line, x, y - 10, SmallText, Accent);
+                y += 20;
+            }
+            y += 4;
         }
 #endif
 
@@ -1926,10 +1935,10 @@ namespace
             std::vector<const MaterialUse*> uses;
             int32_t total;
         };
-        Section sections[] = {{OwnedReachable, "Upgrades", {}, 0},
-                              {ArmorNotOwned, "Armor to get", {}, 0},
-                              {Crafted, "Ancient Oven", {}, 0},
-                              {Quests, "Side quests", {}, 0}};
+        Section sections[] = {{OwnedReachable, T(Msg::Upgrades), {}, 0},
+                              {ArmorNotOwned, T(Msg::ArmorToGet), {}, 0},
+                              {Crafted, T(Msg::AncientOven), {}, 0},
+                              {Quests, T(Msg::SideQuests), {}, 0}};
         int present = 0;
         for (Section& s : sections)
         {
@@ -1959,7 +1968,7 @@ namespace
             const bool counted = s.tier == OwnedReachable || app.countHidden;
             const glm::vec3 titleColor = s.tier == OwnedReachable ? Warn : TextDim;
             const float after = Text(s.title, x, y + 4, SmallText, counted ? titleColor : TextDim);
-            Text(Number(s.total) + (counted ? std::string() : "  not counted"), after + 12, y + 4, SmallText, TextDim);
+            Text(Number(s.total) + (counted ? std::string() : T(Msg::NotCounted)), after + 12, y + 4, SmallText, TextDim);
             y += titleH;
             const bool cut = lines < static_cast<int>(s.uses.size());
             const int shown = cut && lines > 1 ? lines - 1 : lines;
@@ -1972,7 +1981,7 @@ namespace
                 Text(Number(u.amount), numX, y, 0.38f, counted ? TextColor : TextDim, ALIGN_RIGHT);
                 std::string tag = UseTag(u);
                 if (cut && lines == 1)
-                    tag += (tag.empty() ? "" : "   ") + std::string("+") + std::to_string(s.uses.size() - 1) + " more";
+                    tag += (tag.empty() ? "" : "   ") + std::string("+") + std::to_string(s.uses.size() - 1) + T(Msg::MoreItemsSuffix);
                 const float tagW = tag.empty() ? 0.0f : Width(tag, SmallText) + 12;
                 const float end = Text(Fit(UseName(app, u), 0.38f, x + width - nameX - tagW), nameX, y, 0.38f,
                                        counted ? TextColor : TextDim);
@@ -1982,7 +1991,7 @@ namespace
             }
             if (cut && lines > 1)
             {
-                Text("and " + std::to_string(s.uses.size() - shown) + " more", nameX, y, SmallText, TextDim);
+                Text(T(Msg::And) + std::to_string(s.uses.size() - shown) + T(Msg::MoreItemsSuffix), nameX, y, SmallText, TextDim);
                 y += lineH;
             }
         }
@@ -1995,13 +2004,13 @@ namespace
         const int32_t rest = p.rupeesNeeded[ArmorNotOwned] + p.rupeesNeeded[Crafted] + p.rupeesNeeded[Quests];
         const int32_t own = p.rupeesNeeded[OwnedReachable] + p.rupeesNeeded[OwnedNextFairy];
         const float top =
-            StatCards({MakeStat("Great Fairies", std::to_string(p.fairies), TextColor, "of 4", 0.7f),
-                       MakeStat("Upgrades left", std::to_string(p.ownedUpgradesLeft[0]), TextColor,
-                                p.ownedUpgradesLeft[1] > 0 ? "+" + std::to_string(p.ownedUpgradesLeft[1]) + " after another fairy"
+            StatCards({MakeStat(T(Msg::GreatFairies), std::to_string(p.fairies), TextColor, T(Msg::Of4), 0.7f),
+                       MakeStat(T(Msg::UpgradesLeft), std::to_string(p.ownedUpgradesLeft[0]), TextColor,
+                                p.ownedUpgradesLeft[1] > 0 ? "+" + std::to_string(p.ownedUpgradesLeft[1]) + T(Msg::AfterAnotherFairy)
                                                            : std::string(),
                                 1.25f),
-                       MakeStat("Rupees: fountains", Number(own), p.rupees >= own ? Good : Gold, std::string(), 1.0f),
-                       MakeStat("Rupees: armor, oven", app.countHidden ? Number(rest) : std::string("not counted"),
+                       MakeStat(T(Msg::RupeesFountains), Number(own), p.rupees >= own ? Good : Gold, std::string(), 1.0f),
+                       MakeStat(T(Msg::RupeesArmorOven), app.countHidden ? Number(rest) : std::string(T(Msg::NotCounted2)),
                                 app.countHidden ? (p.rupees >= p.RupeesNeeded(mask) ? Good : Gold) : TextDim,
                                 std::string(), 0.95f)},
                       HeaderH + 14) +
@@ -2011,7 +2020,7 @@ namespace
         if (items.empty())
         {
             app.visible[1] = 0;
-            Text("Nothing to hold back: no armor, purchase or quest needs your materials.", 28, top + 40, 0.40f, TextDim,
+            Text(T(Msg::NothingToHoldBackNoArmorPurchase), 28, top + 40, 0.40f, TextDim,
                  ALIGN_LEFT, ScreenW - 56);
             return;
         }
@@ -2022,9 +2031,9 @@ namespace
             counts[it.group]++;
             groupOf.push_back(it.group);
         }
-        const std::vector<GroupTitle> titles = {{"For upgrades   " + std::to_string(counts[0]), Warn},
-                                                {"For new armor, oven, quests   " + std::to_string(counts[1]), TextDim},
-                                                {"Enough   " + std::to_string(counts[2]), Good}};
+        const std::vector<GroupTitle> titles = {{T(Msg::ForUpgrades) + std::to_string(counts[0]), Warn},
+                                                {T(Msg::ForNewArmorOvenQuests) + std::to_string(counts[1]), TextDim},
+                                                {T(Msg::Enough) + std::to_string(counts[2]), Good}};
         const float listW = ListWidth();
         GroupedList(app, 1, groupOf, titles, top, bottom, [&](int i, float ry) {
             const ReserveItem& it = items[i];
@@ -2075,7 +2084,7 @@ namespace
 
     const char* ArmorWayTitle(int way)
     {
-        static const char* titles[5] = {"For sale", "In a chest", "From a quest", "amiibo", "Not known"};
+        static const char* titles[5] = {T(Msg::ForSale), T(Msg::InAChest), T(Msg::FromAQuest), T(Msg::Amiibo), T(Msg::NotKnown)};
         return titles[std::max(0, std::min(way, 4))];
     }
 
@@ -2139,12 +2148,12 @@ namespace
     {
         switch (s)
         {
-        case ArmorState::UpgradeNow: return "Upgrade now";
-        case ArmorState::Short: return "Short of materials";
-        case ArmorState::NeedsFairy: return "Needs another Great Fairy";
-        case ArmorState::Missing: return "Missing";
-        case ArmorState::NotCarried: return "Had, not carried";
-        default: return "Complete";
+        case ArmorState::UpgradeNow: return T(Msg::UpgradeNow);
+        case ArmorState::Short: return T(Msg::ShortOfMaterials);
+        case ArmorState::NeedsFairy: return T(Msg::NeedsAnotherGreatFairy);
+        case ArmorState::Missing: return T(Msg::Missing);
+        case ArmorState::NotCarried: return T(Msg::HadNotCarried);
+        default: return T(Msg::Complete);
         }
     }
 
@@ -2233,11 +2242,15 @@ namespace
             Text(Fit(line, 0.48f, width - 124), x + 122, ny, 0.48f, TextColor);
             ny += 27;
         }
-        static const char* slots[3] = {"Head", "Body", "Legs"};
-        const char* effect = app.armorData ? app.armorData->Effect(p.hash) : "";
-        Text(Fit(effect[0] ? std::string(slots[p.slot]) + " \xC2\xB7 " + effect : std::string(slots[p.slot]), SmallText,
-                 width - 124),
-             x + 122, ny - 1, SmallText, TextDim);
+        static const char* slots[3] = {T(Msg::Head), T(Msg::Body), T(Msg::Legs)};
+        const std::string effect = app.armorData ? ArmorEffectLabel(app.armorData->Effect(p.hash)) : std::string();
+        const std::vector<std::string> details =
+            DetailLines(effect.empty() ? std::string(slots[p.slot]) : std::string(slots[p.slot]) + " \xC2\xB7 " + effect, width - 124);
+        for (size_t i = 0; i < details.size(); i++)
+        {
+            ny += i > 0 ? 20 : 0;
+            Text(details[i], x + 122, ny - 1, SmallText, TextDim);
+        }
         if (p.MaxStars() > 0)
             ArmorStars(p, x + 122, ny + 32, 0.48f);
         y = std::max(y + 104, ny + 32) + 34;
@@ -2246,18 +2259,18 @@ namespace
         std::string state;
         switch (p.state)
         {
-        case ArmorState::UpgradeNow: state = "Ready for " + next; break;
-        case ArmorState::Short: state = next + ": short of materials"; break;
-        case ArmorState::NeedsFairy: state = next + " needs another Great Fairy"; break;
-        case ArmorState::Missing: state = "Missing"; break;
-        case ArmorState::NotCarried: state = "Had, not carried now"; break;
-        default: state = p.MaxStars() > 0 ? "All stars" : "No upgrades"; break;
+        case ArmorState::UpgradeNow: state = T(Msg::ReadyFor) + next; break;
+        case ArmorState::Short: state = next + T(Msg::ShortOfMaterials2); break;
+        case ArmorState::NeedsFairy: state = next + T(Msg::NeedsAnotherGreatFairy2); break;
+        case ArmorState::Missing: state = T(Msg::Missing); break;
+        case ArmorState::NotCarried: state = T(Msg::HadNotCarriedNow); break;
+        default: state = p.MaxStars() > 0 ? T(Msg::AllStars) : T(Msg::NoUpgrades); break;
         }
         Text(state, x, y, 0.42f, ArmorStateColor(p.state));
         if (p.sharesMaterials)
         {
             y += 26;
-            Text("Shares materials with other ready pieces", x, y, SmallText, TextDim);
+            Text(T(Msg::SharesMaterialsWithOtherReadyPieces), x, y, SmallText, TextDim);
         }
 
         // A material: its picture, name and "have/need"
@@ -2290,7 +2303,11 @@ namespace
             if (y + 58 > ScreenH - FooterH)
                 break;
             oven = oven || s->kind == ArmorKind::Oven;
+#ifdef BOTW_COMPANION
+            const std::string text = LocalizedMap::ArmorSource(s->text);
+#else
             const std::string text = s->text;
+#endif
             const size_t dot = text.find(" \xC2\xB7 ");
             const std::string who = dot == std::string::npos ? text : text.substr(0, dot);
             const std::string where = dot == std::string::npos ? std::string() : text.substr(dot + 4);
@@ -2316,7 +2333,7 @@ namespace
         if (oven && base.ingredientCount > 0 && y + 70 < ScreenH - FooterH)
         {
             y += 38;
-            Text("Made with", x, y, SmallText, TextDim);
+            Text(T(Msg::MadeWith), x, y, SmallText, TextDim);
             for (int k = 0; k < base.ingredientCount && y + 40 < ScreenH - FooterH; k++)
             {
                 y += 30;
@@ -2328,17 +2345,17 @@ namespace
     void ArmorTab(App& app)
     {
         const ArmorPlan& plan = *app.armor;
-        Stat pieces = MakeStat("Pieces", std::to_string(plan.had), TextColor, "of " + std::to_string(plan.pieces.size()), 1.0f);
+        Stat pieces = MakeStat(T(Msg::Pieces), std::to_string(plan.had), TextColor, T(Msg::Of3) + std::to_string(plan.pieces.size()), 1.0f);
         pieces.bar = plan.pieces.empty() ? 0.0f : static_cast<float>(plan.had) / plan.pieces.size();
-        Stat stars = MakeStat("Stars", std::to_string(plan.stars), Gold, "of " + std::to_string(plan.maxStars), 1.0f);
+        Stat stars = MakeStat(T(Msg::Stars), std::to_string(plan.stars), Gold, T(Msg::Of3) + std::to_string(plan.maxStars), 1.0f);
         stars.bar = plan.maxStars ? static_cast<float>(plan.stars) / plan.maxStars : 0.0f;
         const float top =
             StatCards({pieces, stars,
-                       MakeStat("Upgrade now", std::to_string(plan.ready), plan.ready ? Good : TextDim,
-                                plan.readyAtOnce < plan.ready ? "materials for " + std::to_string(plan.readyAtOnce)
+                       MakeStat(T(Msg::UpgradeNow), std::to_string(plan.ready), plan.ready ? Good : TextDim,
+                                plan.readyAtOnce < plan.ready ? T(Msg::MaterialsFor) + std::to_string(plan.readyAtOnce)
                                                               : std::string(),
                                 1.0f),
-                       MakeStat("Great Fairies", std::to_string(app.plan->fairies), TextColor, "of 4", 0.7f)},
+                       MakeStat(T(Msg::GreatFairies), std::to_string(app.plan->fairies), TextColor, T(Msg::Of4), 0.7f)},
                       HeaderH + 14) +
             14;
         const float bottom = ScreenH - FooterH;
@@ -2346,8 +2363,9 @@ namespace
 #ifdef BOTW_COMPANION
         // The groups, a chip each, the one shown lit; ZL/ZR change it
         {
-            static const char* chips[static_cast<int>(ArmorState::Count)] = {"Upgrade now", "Need materials", "Need a fairy",
-                                                                             "Missing", "Not carried", "Complete"};
+            static const char* chips[static_cast<int>(ArmorState::Count)] = {T(Msg::UpgradeNow), T(Msg::NeedMaterials),
+                                                                             T(Msg::NeedAFairy), T(Msg::Missing),
+                                                                             T(Msg::NotCarried), T(Msg::Complete)};
             const int shown = ArmorGroupOf(app);
             float x = 24;
             for (int g : ArmorGroups(app))
@@ -2368,7 +2386,7 @@ namespace
         if (rows.empty())
         {
             app.visible[4] = 0;
-            Text(app.armorMissingOnly ? "Every piece is had and carried." : "No armor in cook-data.txt.", 28, listTop + 40,
+            Text(app.armorMissingOnly ? T(Msg::EveryPieceIsHadAndCarried) : T(Msg::NoArmorInCookDataTxt), 28, listTop + 40,
                  0.40f, TextDim, ALIGN_LEFT, ScreenW - 56);
             return;
         }
@@ -2478,8 +2496,8 @@ namespace
         if (l.group == 0)
         {
             char name[96];
-            DishName(*app.cook, l.result, name, sizeof(name));
-            const std::string each = Number(l.price) + " each";
+            DisplayDishName(*app.cook, l.result, name, sizeof(name));
+            const std::string each = Number(l.price) + T(Msg::Each);
             const float eachW = Width(each, 0.46f);
             Text(Fit(name, 0.50f, width - eachW - 20), x, y, 0.50f, TextColor);
             Text(each, x + width, y, 0.46f, Gold, ALIGN_RIGHT);
@@ -2494,11 +2512,11 @@ namespace
                 y += 30;
             }
             y += 16;
-            const float after = Text("Sold raw: " + Number(l.raw) + "   cooking adds ", x, y, 0.38f, TextDim);
+            const float after = Text(T(Msg::SoldRaw) + Number(l.raw) + T(Msg::CookingAdds), x, y, 0.38f, TextDim);
             Text("+" + Number(l.price - l.raw), after, y, 0.38f, Good);
             y += 30;
-            Text(l.count > 1 ? std::to_string(l.count) + " pots, " + Number(l.price * l.count) + " in all"
-                             : std::string("One pot"),
+            Text(l.count > 1 ? CompendiumText::SalePortions(l.count, Number(l.price * l.count))
+                             : std::string(T(Msg::OnePot)),
                  x, y, 0.38f, TextColor);
             return;
         }
@@ -2507,7 +2525,7 @@ namespace
         Text(Fit(Number(l.rawCount) + "x " + NameOf(app, l.rawItem), 0.50f, width - 56 - Width(price, 0.46f) - 20), x + 56,
              y, 0.50f, TextColor);
         Text(price, x + width, y, 0.46f, Gold, ALIGN_RIGHT);
-        Text("Sell as it is.", x, y + 50, 0.38f, TextDim);
+        Text(T(Msg::SellAsItIs), x, y + 50, 0.38f, TextDim);
     }
 
     void SellTab(App& app)
@@ -2529,19 +2547,19 @@ namespace
         const int32_t total = cooked + s.rawTotal;
         const int atATime = std::max(0, PouchDishes - app.dishes);
         const float top =
-            StatCards({MakeStat("The list sells for", Number(total), Gold,
-                                Number(app.plan->rupees + total) + " with your " + Number(app.plan->rupees), 3.7f),
-                       MakeStat("Cooked, " + Number(pots) + " pots", Number(cooked), TextColor,
-                                pots > atATime ? Number(atATime) + " at a time" : "raw " + Number(cookedRaw),
+            StatCards({MakeStat(T(Msg::TheListSellsFor), Number(total), Gold,
+                                CompendiumText::SaleTotalWithWallet(Number(app.plan->rupees + total), Number(app.plan->rupees)), 3.7f),
+                       MakeStat(CompendiumText::CookedPortions(pots), Number(cooked), TextColor,
+                                pots > atATime ? CompendiumText::CookingCapacity(atATime) : T(Msg::Uncooked) + Number(cookedRaw),
                                 2.0f),
-                       MakeStat("Other", Number(s.rawTotal), TextColor, std::string(), 0.75f)},
+                       MakeStat(T(Msg::Other), Number(s.rawTotal), TextColor, std::string(), 0.75f)},
                       HeaderH + 14) +
             14;
         const float bottom = ScreenH - FooterH;
         if (lines.empty())
         {
             app.visible[2] = 0;
-            Text("Nothing free to sell.", 28, top + 40, 0.40f, TextDim);
+            Text(T(Msg::NothingFreeToSell), 28, top + 40, 0.40f, TextDim);
             return;
         }
         int counts[2] = {0, 0};
@@ -2552,10 +2570,10 @@ namespace
             groupOf.push_back(l.group);
         }
         const std::string cookCount = cookLines > counts[0]
-                                          ? std::to_string(counts[0]) + " of " + std::to_string(cookLines)
+                                          ? std::to_string(counts[0]) + T(Msg::Of) + std::to_string(cookLines)
                                           : std::to_string(counts[0]);
-        const std::vector<GroupTitle> titles = {{"Cook and sell   " + cookCount, Gold},
-                                                {"Sell as it is   " + std::to_string(counts[1]), TextDim}};
+        const std::vector<GroupTitle> titles = {{T(Msg::CookAndSell) + cookCount, Gold},
+                                                {T(Msg::SellAsItIs2) + std::to_string(counts[1]), TextDim}};
         const float listW = ListWidth();
         GroupedList(app, 2, groupOf, titles, top, bottom, [&](int i, float ry) {
             const SellLine& l = lines[i];
@@ -2566,7 +2584,7 @@ namespace
             {
                 Icons::Dish(DishPicture(app, l.result), 18, ry + 2, 30);
                 char dish[96];
-                DishName(*app.cook, l.result, dish, sizeof(dish));
+                DisplayDishName(*app.cook, l.result, dish, sizeof(dish));
                 name = dish;
                 amount = Number(l.price * l.count);
             }
@@ -2588,7 +2606,9 @@ namespace
     }
 
 #ifdef BOTW_COMPANION
-    const char* const ExpGroupNames[ExpGroups] = {"Available", "Blood Moon", "Quest", "Higher level", "Missed", "Complete"};
+    constexpr Msg ExpGroupNames[ExpGroups] = {
+        Msg::Available, Msg::BloodMoon, Msg::Quest, Msg::HigherLevel, Msg::Missed, Msg::Complete
+    };
     // A dot for each group; quiet, for the points in gold to stay the brightest of the tab
     const glm::vec3 ExpGroupColors[ExpGroups] = {glm::vec3(0.50f, 0.64f, 0.52f), glm::vec3(0.74f, 0.40f, 0.38f),
                                                  glm::vec3(0.47f, 0.58f, 0.78f), glm::vec3(0.80f, 0.60f, 0.38f),
@@ -2651,7 +2671,7 @@ namespace
         app.gridColumns = 0;
         if (!app.level)
         {
-            Text("This cook-data.txt has no level tables: make it again with the current gen_cook_data.py.", 28,
+            Text(T(Msg::ThisCookDataTxtHasNoLevel), 28,
                  HeaderH + 60, 0.40f, Warn, ALIGN_LEFT, ScreenW - 56);
             return;
         }
@@ -2663,16 +2683,17 @@ namespace
         const LevelData& d = *app.level;
         const LevelPlan& p = *app.levelPlan;
         char buf[64];
-        Stat points = MakeStat("Points, " + std::to_string(p.defeatedKinds) + " of " + std::to_string(p.kinds) +
-                                   " enemies",
+        Stat points = MakeStat(Localization::Format("compendium.pointsEnemies",
+                                   {{"current", std::to_string(p.defeatedKinds)}, {"total", std::to_string(p.kinds)}}),
                                Number(static_cast<int32_t>(p.points)), Gold, std::string(), 2.4f);
         points.bar = p.maxPoints > 0 ? p.points / p.maxPoints : 0.0f;
-        points.note = "of " + Number(static_cast<int32_t>(p.maxPoints));
+        points.note = T(Msg::Of3) + Number(static_cast<int32_t>(p.maxPoints));
         snprintf(buf, sizeof(buf), "%.1f", p.enemyLevel);
-        const std::string enemy = buf;
+        const std::string enemy = CompendiumText::Decimal(buf);
         snprintf(buf, sizeof(buf), "%.1f", p.weaponLevel);
-        float y = StatCards({points, MakeStat("Enemy level", enemy, TextColor, std::string(), 1.0f),
-                             MakeStat("Weapon level", buf, TextColor, std::string(), 1.0f)},
+        const std::string weapon = CompendiumText::Decimal(buf);
+        float y = StatCards({points, MakeStat(T(Msg::EnemyLevel), enemy, TextColor, std::string(), 1.0f),
+                             MakeStat(T(Msg::WeaponLevel), weapon, TextColor, std::string(), 1.0f)},
                             HeaderH + 14) +
                   12;
 
@@ -2688,8 +2709,8 @@ namespace
             RoundRect(fx, y, famW, famH, 10, CardColor);
             const std::string actor = RankActor(sp, std::max(0, st.current), !app.loaded.normalMode);
             Icons::Enemy(actor.c_str(), fx + 8, y + 8, 44);
-            const std::string name = st.current < 0 ? "No rank yet"
-                                     : actor == "Enemy_Assassin_Shooter_Junior" ? "Yiga Footsoldier" // not in the data
+            const std::string name = st.current < 0 ? T(Msg::NoRankYet)
+                                     : actor == "Enemy_Assassin_Shooter_Junior" ? T(Msg::YigaFootsoldier) // not in the data
                                                                                  : NameOf(app, Crc32(actor.c_str()));
             // The longest names a little smaller, before they are cut ("Yiga Footsoldier")
             const float nameRoom = famW - 66;
@@ -2704,11 +2725,11 @@ namespace
                 RoundRect(fx + 60, y + 30, bw, 6, 3, TrackColor);
                 if (f > 0.0f)
                     RoundRect(fx + 60, y + 30, std::max(6.0f, bw * std::min(1.0f, f)), 6, 3, glm::vec4(Gold, 1.0f));
-                snprintf(buf, sizeof(buf), "next at %.0f", to);
+                snprintf(buf, sizeof(buf), T(Msg::NextAt0f), to);
                 Text(Fit(buf, SmallText, famW - 68), fx + 60, y + 52, SmallText, TextDim);
             }
             else
-                Text("top rank", fx + 60, y + 46, SmallText, Good);
+                Text(T(Msg::TopRank), fx + 60, y + 46, SmallText, Good);
         }
         y += famH + 10;
 
@@ -2725,7 +2746,7 @@ namespace
                 int n = 0;
                 for (const LevelRow& row : app.levelRows)
                     n += row.group == g;
-                const std::string label = std::string(ExpGroupNames[g]) + "  " + std::to_string(n);
+                const std::string label = std::string(T(ExpGroupNames[g])) + "  " + std::to_string(n);
                 const float w = Width(label, SmallText) + 42;
                 RoundRect(x, y, w, 32, 16, g == shown ? SwitchStyle::Lift(0.16f) : CardColor);
                 RoundRect(x + 13, y + 11, 10, 10, 5, glm::vec4(ExpGroupColors[g], 1.0f));
@@ -2773,9 +2794,9 @@ namespace
                     RoundRect(tx + 64 + k * 13, ty + 27, 9, 9, 4.5f,
                               k < fs.kills ? glm::vec4(done ? TextDim : Gold, 1.0f) : TrackColor);
                 if (row.group == ExpLevel)
-                    snprintf(buf, sizeof(buf), "after level %.0f", row.level);
+                    snprintf(buf, sizeof(buf), T(Msg::AfterLevel0f), row.level);
                 else
-                    snprintf(buf, sizeof(buf), "%g each", f.point);
+                    snprintf(buf, sizeof(buf), T(Msg::GEach), f.point);
                 const float after = Text(Number(static_cast<int32_t>(fs.total)), tx + 64, ty + 54, SmallText,
                                          fs.kills > 0 && !done ? Gold : TextDim);
                 Text(buf, after + 10, ty + 54, SmallText, TextDim);
@@ -2819,7 +2840,7 @@ namespace
                                 LevelRowDone(*app.level, *app.levelPlan, row.index));
             }
             g_bossRequest.none = std::string(NameOf(app, Crc32(selected.c_str()))) + ": " +
-                                 (once ? "already defeated" : MiniBosses::WhyNone(selected, kills));
+                                 (once ? T(Msg::AlreadyDefeated) : MiniBosses::WhyNone(selected, kills));
             return;
         }
         CompendiumSection::BossRequest request;
@@ -3067,7 +3088,7 @@ namespace
         if (content)
         {
             if (app.loading)
-                Message("Reading the save...");
+                Message(T(Msg::ReadingTheSave));
             else if (!r.ok)
                 Message(app.error);
             else if (app.tab == 0)
@@ -3154,7 +3175,7 @@ namespace
             if (!r.ok)
             {
                 if (app.error.empty())
-                    app.error = "The save could not be read";
+                    app.error = T(Msg::TheSaveCouldNotBeRead);
                 Log("Load failed:", app.error);
             }
         }
@@ -3297,6 +3318,7 @@ bool CompendiumSection::TakeAreasRequest(std::vector<MaterialRequest>& materials
 int main()
 {
     LogInit();
+    Localization::Initialize(ConsoleLanguage());
     Measure::Start();
     Log("START: botw-compendium");
     appletLockExit();

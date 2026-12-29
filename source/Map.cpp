@@ -25,6 +25,7 @@
 #include "ObjectModel.h"
 #include "Log.h"
 #include "Localization.h"
+#include "LocalizedMap.h"
 #include "ShrineFlags.h"
 #include "ShrineTexts.h"
 #include "ManualProgress.h"
@@ -220,7 +221,8 @@ namespace
         for (int i = 0; i < Data::KoroksCount; ++i)
             add(Data::ObjectType::Korok, Data::Koroks[i].hash, Map::m_Koroks[i].m_Position, noName, &Map::m_Koroks[i].m_Found, false, i);
         for (int i = 0; i < Data::ShrineCount; ++i)
-            add(Data::ObjectType::Shrine, Data::Shrines[i].hash, Map::m_Shrines[i].m_Position, Data::Shrines[i].displayName,
+            add(Data::ObjectType::Shrine, Data::Shrines[i].hash, Map::m_Shrines[i].m_Position,
+                LocalizedMap::Shrine(Data::Shrines[i].hash, Data::Shrines[i].displayName),
                 &Map::m_Shrines[i].m_Found, Map::m_Shrines[i].m_Pending);
         for (int i = 0; i < Data::DLCShrineCount; ++i)
         {
@@ -2149,7 +2151,7 @@ void Map::ShowArmor(const std::string& name, const std::string& picture, const s
             place.type = static_cast<int>(entry.type);
             place.hash = entry.hash;
         }
-        sets.push_back({name, std::string(), texts[i], {place}, false});
+        sets.push_back({name, std::string(), LocalizedMap::ArmorSource(texts[i]), {place}, false});
     }
     std::stable_sort(sets.begin(), sets.end(), [&](const MaterialLayer::PlaceSet& a, const MaterialLayer::PlaceSet& b) {
         return glm::distance(a.places[0].at, from) < glm::distance(b.places[0].at, from);
@@ -2166,7 +2168,8 @@ void Map::ShowBosses(const std::vector<Boss>& bosses, int first)
 {
     std::vector<std::string> pictures;
     std::vector<MaterialLayer::PlaceSet> sets;
-    MaterialLayer::PlaceSet all = {"Missing mini-bosses", std::string(), "Never defeated", {}, false};
+    const std::string& neverDefeated = Localization::Get(Localization::Text::BossesNeverDefeated);
+    MaterialLayer::PlaceSet all = {Localization::Get(Localization::Text::MissingMiniBosses), std::string(), neverDefeated, {}, false};
     int shown = -1;
     for (size_t i = 0; i < bosses.size(); ++i)
     {
@@ -2176,7 +2179,8 @@ void Map::ShowBosses(const std::vector<Boss>& bosses, int first)
         const std::vector<MiniBosses::Place> places = MiniBosses::Places(bosses[i].actor, never);
         if (places.empty())
             continue;
-        MaterialLayer::PlaceSet set = {bosses[i].name, bosses[i].amount, never ? "Never defeated" : "Alive now", {},
+        MaterialLayer::PlaceSet set = {bosses[i].name, bosses[i].amount,
+                                       never ? neverDefeated : Localization::Get(Localization::Text::BossesAliveNow), {},
                                        places[0].hash == 0 && places[0].shrine.empty()};
         for (const MiniBosses::Place& place : places)
             set.places.push_back({place.at, picture, static_cast<int>(place.type), place.hash, place.shrine});
@@ -2259,7 +2263,8 @@ void Map::Sync()
 
     if (SavefileIO::GameIsRunning && !SavefileIO::LiveSynced)
     {
-        Ui::Toast(Localization::Get(Text::ToastSyncFailed) + ": " + SavefileIO::CurrentState.liveMessage, true);
+        Ui::Toast(Localization::Get(Text::ToastSyncFailed) + ": " +
+                  Localization::LiveError(SavefileIO::CurrentState.liveMessage), true);
         return;
     }
     int added = CountFound() - before;

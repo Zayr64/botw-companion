@@ -12,6 +12,7 @@
 # HOSTVIEW_COMPANION_DIR: optional folder copied into sdmc:/switch/botw-companion (settings.txt); the BotW Companion's
 #                    settings.txt is copied to the output folder when it ends.
 # HOSTVIEW_SYSTEM_FONT: the console's font as a .ttf (the app asks the pl service for it), needed by every mode.
+# HOSTVIEW_LANGUAGE: the console's language ("ru"); without it, English.
 # HOSTVIEW_FREE_MB:  the free memory the app is told it has, for the high-resolution map from the Album
 #                    (the running modes); without it the memory is "unknown" and every chunk is loaded.
 # Extra NAME=value arguments go to the app, e.g. HOSTVIEW_LIVE_SAVE=<game_data.sav> to give the running
