@@ -12,7 +12,7 @@ The rules were checked on 01/12/2026 against a dump of 1.9.0 and a save:
 - Shops: the rows of each NPC's .bshop, but not those with ItemLookGetFlg (sold only once had), nor the Great Fairies'
   upgrade lists, nor Npc_AncientAssistant003, which picks its tables by HasSpecificArmorSeries (sells again a set had).
   Pieces on a stand: the mannequins of the map with a "ForSale" link to the shopkeeper (16 of their 25 pieces are in no
-  shop table), and the jewelry on display (Obj_Head_0NN). The Ancient Oven: the labs' shopkeepers (it is not placed).
+  shop table), and the jewelry on display (Obj_Head_0NN). The Ancient Oven: the shopkeeper beside it (OVEN_KEEPER).
 - Chests: TBox_* of the map with the piece as DropActor, without the Master Mode ones (IsHardModeActor), and those inside
   the shrines (Pack/DungeonNNN.pack, the DLC's too).
 - The rest, by hand: the quests whose log or event gives a piece (QUEST_PIECES; the names come from the game's text),
@@ -46,11 +46,21 @@ AMIIBO_PIECES = {"Armor_181_Head": "Mipha", "Armor_182_Head": "Revali", "Armor_1
 AMIIBO = {"AmiiboOcarinaOfTime": "Link (Ocarina of Time)", "AmiiboWindWaker": "Toon Link (The Wind Waker)",
           "AmiiboTwilightPrincess": "Link (Twilight Princess)", "AmiiboSkywardSword": "Link (Skyward Sword)",
           "AmiiboFirstHero": "8-bit Link", "AmiiboMajorasMask": "Link (Majora's Mask)"}
+# The game names this shopkeeper after the other lab, but the map places it in the Akkala one, 4 m from the only
+# TwnObj_AncientOven_A_01 there is (found by sklart; until 29/12 the app gave the oven to both labs).
+OVEN_KEEPER = "Npc_AncientDoctor_Hateno"
 EFFECTS = {"ResistCold": "Cold resistance", "ResistHot": "Heat resistance", "ResistElectric": "Shock resistance",
            "ResistBurn": "Flame guard", "SwimSpeed": "Swim speed up", "Quietness": "Stealth up",
            "ResistLightning": "Lightning proof", "ClimbSpeed": "Climb speed up", "AttackUp": "Attack up",
            "ResistAncient": "Guardian resist up", "SandMove": "Sand speed up", "SnowMove": "Snow speed up",
-           "ResistFreeze": "Unfreezable", "BeamPowerUp": "Master Sword beam up", "WakeWind": "Wind"}
+           "ResistFreeze": "Unfreezable", "BeamPowerUp": "Master Sword beam up", "WakeWind": "Wind",
+           "ClimbSpeedHorizontalOnly": "Sideways climbing speed up"}
+# The one double effect that is not made of the two in its name: the game splits it into ClimbSpeedHorizontalOnly and
+# BeamPowerUp (Ravio's Hood, whose text speaks of climbing sideways only).
+SPLIT = {"ClimbSpeedAndBeamPowerUp": "ClimbSpeedHorizontalOnlyAndBeamPowerUp"}
+# What a piece lets Link do, besides its effect
+ABILITIES = {"armorEffectEnableSpinAttack": "Underwater spin attack",
+             "armorEffectEnableClimbWaterfall": "Swim up waterfalls"}
 TOWN_ICONS = ("Village", "Hatago", "Labo", "CheckPoint")
 
 
@@ -61,6 +71,12 @@ def unpacked(data):
 
 def crc(s):
     return zlib.crc32(s.encode("utf-8"))
+
+
+def effect_label(actor):
+    effect = str(actor.get("armorEffectEffectType", "") or "")
+    parts = [EFFECTS.get(e, e) for e in SPLIT.get(effect, effect).split("And") if e and e != "None"]
+    return " / ".join(parts + [label for key, label in ABILITIES.items() if actor.get(key)])
 
 
 def armor_source_lines(romfs, dlc, info, names, texts, lines):
@@ -150,8 +166,7 @@ def armor_source_lines(romfs, dlc, info, names, texts, lines):
                     if item is None or not str(item.v).startswith("Armor_") or (again is not None and again.v):
                         continue
                     if actor.startswith(("Npc_AncientDoctor", "TwnObj_AncientOven")):
-                        for lab in ("Npc_AncientDoctor", "Npc_AncientDoctor_Hateno"):
-                            sold(lab, str(item.v), "oven")
+                        sold(OVEN_KEEPER, str(item.v), "oven")
                     else:
                         sold(actor, str(item.v))
     for o in units:
@@ -200,8 +215,7 @@ def armor_source_lines(romfs, dlc, info, names, texts, lines):
             lines.append("ARMORSRC %08x %s %d%s %s" % (crc(p), kind, len(points),
                                                        "".join(" %.1f %.1f" % pt for pt in points), text))
             count += 1
-        effect = str(armor[p].get("armorEffectEffectType", "") or "")
-        label = " / ".join(EFFECTS.get(e, e) for e in effect.split("And") if e and e != "None")
+        label = effect_label(armor[p])
         if label:
             lines.append("ARMORFX %08x %s" % (crc(p), label))
     missing = [p for p in pieces if not found[p]]
