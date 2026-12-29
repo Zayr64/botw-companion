@@ -13,6 +13,8 @@
 #include "Graphics/Quad.h"
 #include "Graphics/ShapeBatch.h"
 #include "HinoxWeapons.h"
+#include "Localization.h"
+#include "LocalizedMap.h"
 #include "Map.h"
 #include "MapObject.hpp"
 #include "MaterialAreas.h"
