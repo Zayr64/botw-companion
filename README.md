@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Zayr64/botw-companion/build.yml?branch=master&label=build&style=flat-square&labelColor=141b21" alt="Build status"></a>
-  <img src="https://img.shields.io/badge/version-0.2.21-d6b35f?style=flat-square&labelColor=141b21" alt="Version 0.2.21">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/Zayr64/botw-companion?label=release&color=d6b35f&style=flat-square&labelColor=141b21" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Nintendo%20Switch-Atmosph%C3%A8re-d6b35f?style=flat-square&labelColor=141b21" alt="Nintendo Switch with Atmosphère">
   <img src="https://img.shields.io/badge/language-English%20%7C%20Russian-d6b35f?style=flat-square&labelColor=141b21" alt="English and Russian">
 </p>
@@ -74,9 +74,9 @@ Open the app once with the game closed so that this copy exists.
 
 ## Install
 
-You need a Switch with [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) and the Homebrew Menu. There is no release yet: build the app (below), or sign in to GitHub and download `botw-companion-nro` from the latest [build](../../actions/workflows/build.yml).
+You need a Switch with [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) and the Homebrew Menu.
 
-1. Copy `botw-companion.nro` to `sdmc:/switch/botw-companion/`.
+1. Download `botw-companion.nro` from the [latest release](../../releases/latest) and copy it to `sdmc:/switch/botw-companion/`.
 2. Open it from the Homebrew Menu and pick your profile.
 
 ### Files made from your own copy of the game
