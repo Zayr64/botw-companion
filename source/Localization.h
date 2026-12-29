@@ -5,7 +5,7 @@
 #include "ObjectTypes.h"
 #include "LanguageCatalog.h"
 
-// The texts of the interface, in the language of the console.
+// The texts of the interface, in the language of the console or in the one chosen in the language menu.
 namespace Localization
 {
     enum class Text
@@ -21,8 +21,13 @@ namespace Localization
     };
 
     using Language = LanguageCatalog::Locale;
-    // The console's language, or English when there is no catalog for it
-    void Initialize(Language consoleLanguage);
+    constexpr Language System = LanguageCatalog::Unknown; // no choice: the console's
+    // The language chosen, kept in the file at `path` (none: no choice), else the console's; English when there is no
+    // catalog for it
+    void Initialize(Language consoleLanguage, const std::string& path = std::string());
+    // The choice, or System, and its change: for the next time the app opens. False when the file was not written.
+    Language Preference();
+    bool SavePreference(Language language, const std::string& path);
     Language ActiveLanguage();
     inline std::string Format(const char* key, std::initializer_list<LanguageCatalog::Argument> arguments)
     {

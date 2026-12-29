@@ -1,4 +1,5 @@
 #include "Map.h"
+#include "ButtonPair.h"
 
 #include <algorithm>
 #include <chrono>
@@ -1256,6 +1257,9 @@ void Map::Update()
 #endif
 
     u64 buttonsPressed = padGetButtonsDown(m_Pad);
+#ifdef BOTW_COMPANION
+    buttonsPressed = ButtonPair::Presses(buttonsPressed, padGetButtons(m_Pad), HidNpadButton_ZL | HidNpadButton_ZR);
+#endif
 
     const bool imageViewerWasOpen = m_ImageViewer != nullptr && m_ImageViewer->IsOpen();
     if (imageViewerWasOpen)

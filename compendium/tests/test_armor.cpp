@@ -200,9 +200,9 @@ int main()
         const ArmorPiece& b = none.pieces[0];
         assert(b.hash == Crc32("Armor_140_Lower") && b.levelCount == 3 && b.levels[0]->hash == Crc32("Armor_141_Lower") &&
                b.firstToo && b.firstToo->hash == Crc32("Armor_140_Lower") && b.state == ArmorState::Missing);
-        // Lent: in the pouch, the first level, but short of the boots the next level is made from
+        // Lent: in the pouch, the first level, but it cannot go up, with the materials or without
         planFor({{"IsGet_Armor_140_Lower", 1}}, {{"Armor_140_Lower", 0}, {"Item_Jelly", 9}}, lent);
-        assert(lent.pieces[0].now == 0 && lent.pieces[0].ever == 0 && lent.pieces[0].state == ArmorState::Short &&
+        assert(lent.pieces[0].now == 0 && lent.pieces[0].ever == 0 && lent.pieces[0].state == ArmorState::Borrowed &&
                lent.had == 1 && lent.ready == 0);
         // Taken back at the quest's end: had, not carried
         planFor({{"IsGet_Armor_140_Lower", 1}}, {{"Item_Jelly", 9}}, returned);

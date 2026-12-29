@@ -16,6 +16,8 @@
 #include "SavefileIO.h"
 #include "Graphics/InitGL.h"
 #include "Graphics/Font.h"
+#include "Graphics/ShapeBatch.h"
+#include "ButtonPair.h"
 #include "Map.h"
 #include "MaterialLayer.h"
 #include "Accounts.h"
@@ -205,12 +207,72 @@ void cleanUp()
     }
 }
 
+#ifdef BOTW_COMPANION
+// The language menu (ZL + ZR + Y on the map; by sklart): for who wants another language than the console's. It is in the
+// README and not in the footer, as almost nobody needs it (the user, 29/12).
+namespace
+{
+    using MenuText = Localization::Text; // Text alone is also a class here
+    constexpr const char* LanguageFile = "sdmc:/switch/botw-companion/language.txt";
+
+    // The menu's rows: the console's language, then those of the catalog
+    Localization::Language LanguageOfRow(int row)
+    {
+        return row == 0 ? Localization::System : static_cast<Localization::Language>(row - 1);
+    }
+
+    void DrawLanguageMenu(int selected, bool failed)
+    {
+        const int rows = static_cast<int>(LanguageCatalog::Count()) + 1;
+        const int first = std::max(0, std::min(selected - 1, rows - 3)); // three at a time
+        const float rowTop = 75.0f, rowStep = 58.0f;
+        ShapeBatch& shapes = Ui::Shapes();
+        shapes.AddRect(-340, -230, 340, 230, SwitchStyle::Panel);
+        SwitchStyle::PanelFrame(shapes, -340, -230, 340, 230, 7);
+        const float y = rowTop - (selected - first) * rowStep;
+        shapes.AddRect(-300, y - 16, 300, y + 34, SwitchStyle::RowOn);
+        SwitchStyle::SelectionFrame(shapes, -300, y - 16, 300, y + 34, 3, Ui::Frame(), glm::vec3(SwitchStyle::Panel), 0, 2);
+        Ui::FlushShapes();
+
+        glm::mat4 still(1.0f);
+        Font& font = Map::m_Font;
+        glm::mat4* const view = font.m_ViewMatrix;
+        glm::mat4* const projection = font.m_ProjectionMatrix;
+        font.m_ViewMatrix = &still;
+        font.m_ProjectionMatrix = Ui::Projection();
+        font.BeginBatch();
+        Ui::Text(Localization::Get(MenuText::LanguageTitle), {0, 177}, 0.60f, SwitchStyle::Gold, ALIGN_CENTER);
+        Ui::Text(Localization::Format("map.activeLanguage", {{"language", LanguageCatalog::Info(Localization::ActiveLanguage()).name}}),
+                 {0, 130}, 0.40f, SwitchStyle::TextColor, ALIGN_CENTER);
+        for (int row = first; row < std::min(first + 3, rows); ++row)
+        {
+            const Localization::Language language = LanguageOfRow(row);
+            std::string label = language == Localization::System ? Localization::Get(MenuText::LanguageSystem)
+                                                                 : LanguageCatalog::Info(language).name;
+            if (language == Localization::Preference())
+                label += "  *";
+            Ui::Text(label, {0, rowTop - (row - first) * rowStep}, 0.48f, SwitchStyle::TextColor, ALIGN_CENTER);
+        }
+        Ui::Text(Localization::Get(MenuText::LanguageRestart), {0, -115}, 0.40f, SwitchStyle::TextDim, ALIGN_CENTER);
+        Ui::Text(Localization::Get(failed ? MenuText::LanguageSaveFailed : MenuText::LanguageControls), {0, -177}, 0.40f,
+                 failed ? SwitchStyle::Warn : SwitchStyle::TextColor, ALIGN_CENTER);
+        font.RenderBatch();
+        font.m_ViewMatrix = view;
+        font.m_ProjectionMatrix = projection;
+    }
+}
+#endif
+
 int main()
 {
     LogInit();
     Measure::Start();
     Log("START: main");
+#ifdef BOTW_COMPANION
+    Localization::Initialize(ConsoleLanguage(), LanguageFile);
+#else
     Localization::Initialize(ConsoleLanguage());
+#endif
     Log(std::string("Language: ") + LanguageCatalog::Info(Localization::ActiveLanguage()).tag);
 
     // To be able to run memory cleanup when the app closes
@@ -316,6 +378,10 @@ int main()
     ManualProgress::LoadFile();
     Log(ManualProgress::LastMessage());
 
+#ifdef BOTW_COMPANION
+    bool languageMenu = false, languageFailed = false;
+    int languageRow = 0;
+#endif
     bool hasDoneFirstDraw = false;
     bool hasLoadedSave = false;
 
@@ -339,6 +405,39 @@ int main()
 #ifdef BOTW_COMPANION
         Ui::Tick(); // the toast's clock, on every section
         const bool fullScreen = OverTheSections();
+        const u64 triggers = HidNpadButton_ZL | HidNpadButton_ZR;
+        const u64 held = padGetButtons(&pad);
+        bool menuFrame = languageMenu; // the press that closes it is not the map's
+        if (languageMenu)
+        {
+            const int rows = static_cast<int>(LanguageCatalog::Count()) + 1;
+            if (buttonsDown & HidNpadButton_Up)
+                languageRow = (languageRow + rows - 1) % rows;
+            if (buttonsDown & HidNpadButton_Down)
+                languageRow = (languageRow + 1) % rows;
+            if (buttonsDown & HidNpadButton_B)
+                languageMenu = false;
+            else if (buttonsDown & HidNpadButton_A)
+            {
+                languageFailed = !Localization::SavePreference(LanguageOfRow(languageRow), LanguageFile);
+                languageMenu = languageFailed;
+                if (!languageFailed)
+                    Ui::Toast(Localization::Get(MenuText::LanguageSaved));
+            }
+        }
+        else if (section == 0 && !fullScreen && hasLoadedSave && (held & triggers) == triggers && (buttonsDown & HidNpadButton_Y))
+        {
+            languageMenu = menuFrame = true;
+            languageFailed = false;
+            languageRow = Localization::Preference() == Localization::System ? 0 : static_cast<int>(Localization::Preference()) + 1;
+        }
+        if (menuFrame)
+        {
+            DrawLanguageMenu(languageRow, languageFailed);
+            eglSwapBuffers(s_display, s_surface);
+            continue;
+        }
+        buttonsDown = ButtonPair::Presses(buttonsDown, held, triggers);
         if (!fullScreen)
         {
             const int before = section;

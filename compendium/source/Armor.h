@@ -64,6 +64,7 @@ namespace Compendium
         Missing,    // never had
         NotCarried, // had (its IsGet_ flag), not in the pouch now
         Complete,   // in the pouch at its top level, or a piece with no upgrades
+        Borrowed,   // only the borrowed Snow Boots are in the pouch: the next level is made from the player's own
         Count,
     };
 

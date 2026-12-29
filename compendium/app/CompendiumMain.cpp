@@ -2163,6 +2163,7 @@ namespace
         case ArmorState::NeedsFairy: return T(Msg::NeedsAnotherGreatFairy);
         case ArmorState::Missing: return T(Msg::Missing);
         case ArmorState::NotCarried: return T(Msg::HadNotCarried);
+        case ArmorState::Borrowed: return T(Msg::Borrowed);
         default: return T(Msg::Complete);
         }
     }
@@ -2274,6 +2275,7 @@ namespace
         case ArmorState::NeedsFairy: state = next + T(Msg::NeedsAnotherGreatFairy2); break;
         case ArmorState::Missing: state = T(Msg::Missing); break;
         case ArmorState::NotCarried: state = T(Msg::HadNotCarriedNow); break;
+        case ArmorState::Borrowed: state = T(Msg::BorrowedOnlyYourOwnPairCanBe); break;
         default: state = p.MaxStars() > 0 ? T(Msg::AllStars) : T(Msg::NoUpgrades); break;
         }
         Text(state, x, y, 0.42f, ArmorStateColor(p.state));
@@ -2375,19 +2377,30 @@ namespace
         {
             static const char* chips[static_cast<int>(ArmorState::Count)] = {T(Msg::UpgradeNow), T(Msg::NeedMaterials),
                                                                              T(Msg::NeedAFairy), T(Msg::Missing),
-                                                                             T(Msg::NotCarried), T(Msg::Complete)};
+                                                                             T(Msg::NotCarried), T(Msg::Complete),
+                                                                             T(Msg::Borrowed)};
             const int shown = ArmorGroupOf(app);
-            float x = 24;
-            for (int g : ArmorGroups(app))
+            const std::vector<int> groups = ArmorGroups(app);
+            std::vector<std::string> labels;
+            float total = -6;
+            for (int g : groups)
             {
                 int n = 0;
                 for (const ArmorPiece& p : plan.pieces)
                     n += static_cast<int>(p.state) == g;
-                const std::string label = std::string(chips[g]) + "  " + std::to_string(n);
-                const float w = Width(label, SmallText) + 24;
-                RoundRect(x, top, w, 32, 16, g == shown ? SwitchStyle::Lift(0.16f) : CardColor);
-                Text(label, x + 12, top + 22, SmallText, g == shown ? Gold : TextDim);
-                x += w + 6;
+                labels.push_back(std::string(chips[g]) + "  " + std::to_string(n));
+                total += Width(labels.back(), SmallText) + 24 + 6;
+            }
+            // Smaller when the row would pass the edge: with every group there, or in a language of longer words
+            const float fit = std::min(1.0f, (ScreenW - 48) / total);
+            float x = 24;
+            for (size_t i = 0; i < groups.size(); ++i)
+            {
+                const bool on = groups[i] == shown;
+                const float w = Width(labels[i], SmallText * fit) + 24 * fit;
+                RoundRect(x, top, w, 32, 16, on ? SwitchStyle::Lift(0.16f) : CardColor);
+                Text(labels[i], x + 12 * fit, top + 22, SmallText * fit, on ? Gold : TextDim);
+                x += w + 6 * fit;
             }
             listTop = top + 32 + 12;
         }

@@ -47,6 +47,35 @@ int main()
     assert(Localization::LiveError("no game is running") != "no game is running");
     assert(Localization::LiveError("").empty());
 
+    // The language menu's choice: over the console's, until it goes back to it
+    const auto choice = folder + "/language.txt";
+    const auto en = LanguageCatalog::English;
+    Localization::Initialize(en, choice);
+    assert(Localization::Preference() == Localization::System && Localization::ActiveLanguage() == en);
+    assert(Localization::SavePreference(ru, choice));
+    assert(Localization::Preference() == ru && Localization::ActiveLanguage() == en); // for the next time
+    Localization::Initialize(en, choice);
+    assert(Localization::Preference() == ru && Localization::IsRussian());
+    assert(Localization::SavePreference(en, choice)); // over a file that is there
+    Localization::Initialize(ru, choice);
+    assert(Localization::Preference() == en && Localization::ActiveLanguage() == en);
+    assert(Localization::SavePreference(Localization::System, choice));
+    Localization::Initialize(ru, choice);
+    assert(Localization::Preference() == Localization::System && Localization::IsRussian());
+    // The app closed between the two renames: the copy is read. A file that says nothing known: the console's
+    std::ofstream(choice + ".bak") << "ru\n";
+    std::remove(choice.c_str());
+    Localization::Initialize(en, choice);
+    assert(Localization::IsRussian());
+    std::ofstream(choice) << "xx\n";
+    Localization::Initialize(en, choice);
+    assert(Localization::Preference() == Localization::System && Localization::ActiveLanguage() == en);
+    assert(!Localization::SavePreference(ru, folder + "/missing/folder/language.txt"));
+    assert(!Localization::SavePreference(ru, std::string()));
+    assert(Localization::Preference() == Localization::System);
+
+    std::remove(choice.c_str());
+    std::remove((choice + ".bak").c_str());
     std::remove(ruFile.c_str());
     assert(rmdir(folder.c_str()) == 0);
 }
