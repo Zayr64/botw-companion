@@ -29,7 +29,9 @@ a warning says so.
 - Names: Message/Msg_USen.product.ssarc in Pack/Bootup_USen.pack: QuestMsg/QL_<name>.msbt (<name>_Name and the
   first description) and StaticMsg/LocationMarker.msbt for the location.
 - The giver (version 3): the name the game gives the Orderer, <actor>_Name in the ActorType/*.msbt of the same
-  archive; empty when it has none (a sign, a statue).
+  archive. Some characters are placed as copies without a name of their own (Kass, for one); then the name is that of
+  the actor their group points to (systemSameGroupActorName in Actor/ActorInfo.product.sbyml). Empty when there is
+  none either (a sign, a statue).
 - The reward (version 3): read from --rewards, a file of "<CRC32 of the start flag>\t<reward>" lines (lines starting
   with "#" skipped), made from a study of the game's event flows outside this repository; empty for the quests it
   does not list (and for all of them without the file).
@@ -63,6 +65,18 @@ def crc(flag):
 
 def clean(text):
     return " ".join(text.replace("\t", " ").split())
+
+
+def giver_name(actor, names, groups):
+    """The name of who gives a quest: the actor's own, or that of the first one with a name its group points to."""
+    seen = set()
+    while actor and actor not in seen:
+        name = clean(names.get(actor + "_Name", ""))
+        if name:
+            return name
+        seen.add(actor)
+        actor = groups.get(actor, "")
+    return ""
 
 
 def map_units(romfs, dlc):
@@ -125,6 +139,8 @@ def main():
     for key in msg:
         if key.startswith("ActorType/") and key.endswith(".msbt"):
             actor_names.update(nxfmt.msbt_texts(msg[key]))
+    groups = {a["name"]: a.get("systemSameGroupActorName") or ""
+              for a in nxfmt.byml((romfs / "Actor/ActorInfo.product.sbyml").read_bytes())["Actors"]}
 
     placed = {}   # actor -> [(x, z)]
     markers = {}  # location key -> [(x, z)]
@@ -180,7 +196,7 @@ def main():
         texts = nxfmt.msbt_texts(msg[key]) if key in msg else {}
         title_text = texts.get("QL_%s_Name" % name, name)
         desc = texts.get("QL_%s_Desc" % name) or next((v for k, v in texts.items() if not k.endswith("_Name")), "")
-        giver = clean(actor_names.get("%s_Name" % (q.get("Orderer") or ""), ""))
+        giver = giver_name(q.get("Orderer") or "", actor_names, groups)
         reward = rewards.get(crc(start), "")
         with_giver += bool(giver)
         with_reward += bool(reward)
