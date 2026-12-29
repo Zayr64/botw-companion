@@ -40,7 +40,7 @@ namespace Ui
     constexpr float CardSmall = 0.36f;
     constexpr float KorokText = 0.42f;
     // The map's cards. In the BotW Companion a card is a block as tall as what it shows, the name in the header under
-    // the type, with no coordinates (chosen by the user on 03/12, "prefiro bloco", over a column of the screen's
+    // the type, with no coordinates (chosen by the user on 03/12 over a column of the screen's
     // height; the coordinates out the same day). BotW Unexplored keeps the column, the name under the header and the
     // coordinates at its bottom.
 #ifdef BOTW_COMPANION

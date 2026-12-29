@@ -10,7 +10,7 @@
 
 class Font;
 
-// BotW Companion (the single app, 26/11; the study is docs/estudo-app-unico.md in the project): the Compendium's four
+// BotW Companion (the single app, 26/11): the Compendium's four
 // tabs are sections of the map's app, which owns the window, the buttons and the map. Here the header of every section
 // (the map first, then Dishes, Reserve, Sell, EXP), the four tabs and their footer. L and R change the section.
 // Built without BOTW_COMPANION, CompendiumMain.cpp keeps its own main() and is the BotW Compendium as before.

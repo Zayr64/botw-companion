@@ -274,7 +274,7 @@ int main()
 #ifdef BOTW_COMPANION
     // The single app (26/11): the map is the first section, the Compendium's tabs the others. Their header is on top.
     CompendiumSection::Init(Map::m_Font);
-    // It opens on the map (0.2.13, the user: "sempre abra no mapa"); from 0.1.7 to 0.2.12 on the section it was closed
+    // It opens on the map (0.2.13, asked by the user); from 0.1.7 to 0.2.12 on the section it was closed
     // on, from sdmc:/switch/botw-companion/settings.txt, which is no longer read nor written.
     int section = 0;
     int cameFrom = 0; // the tab that sent the map somewhere

@@ -8,7 +8,7 @@ The piece is the actor of its lowest level (the first by name when two share the
 Kinds: shop, oven, chest, shrine, quest, amiibo, dlc. The positions (on the world map, 0 or more) are where the
 app's A goes, the one nearest Link. The text is "who · where" in English.
 
-The rules were checked on 01/12/2026 against a dump of 1.9.0 and a save (the project's pesquisa-botwmap scripts):
+The rules were checked on 01/12/2026 against a dump of 1.9.0 and a save:
 - Shops: the rows of each NPC's .bshop, but not those with ItemLookGetFlg (sold only once had), nor the Great Fairies'
   upgrade lists, nor Npc_AncientAssistant003, which picks its tables by HasSpecificArmorSeries (sells again a set had).
   Pieces on a stand: the mannequins of the map with a "ForSale" link to the shopkeeper (16 of their 25 pieces are in no

@@ -1559,7 +1559,7 @@ namespace
         }
     }
 
-    // 0.1.17, the user's review of 26/11 ("Tudo um listão enorme não é muito legal de navegar e descobrir"): the
+    // 0.1.17, the user's review of 26/11 (one huge list is not nice to go through, nor to discover things in): the
     // numbers that were lines of text at the top of Reserve, Sell and EXP, each in a card; Reserve and Sell a short
     // list in groups with the selected item on the right, as in Dishes; the enemies of EXP in tiles.
     const float CardH = 64.0f;
