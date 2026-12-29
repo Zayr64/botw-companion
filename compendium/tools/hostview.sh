@@ -10,12 +10,13 @@
 # running-copy: the same, but the game's memory cannot be read (no game for the cheat service): the copy is used.
 # HOSTVIEW_SYSROOT: as in tools/hostview/build.sh.
 # HOSTVIEW_SYSTEM_FONT: the console's font as a .ttf, as in tools/hostview/run.sh.
+# HOSTVIEW_BUILD: another build folder under ~/hostview-build, to keep two variants side by side.
 set -euo pipefail
 DATA="$1"; SAVE="$2"; SCRIPT="$3"; OUTDIR="$4"; MODE="${5:-closed}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 HV="$REPO/tools/hostview"
-OUT="$HOME/hostview-build/compendium"
+OUT="$HOME/hostview-build/${HOSTVIEW_BUILD:-compendium}"
 LIBDIR="${HOSTVIEW_LIBDIR:-/usr/lib/x86_64-linux-gnu}"
 mkdir -p "$OUT" "$OUTDIR"
 
