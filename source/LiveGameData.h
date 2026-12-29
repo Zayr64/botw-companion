@@ -86,6 +86,8 @@ namespace LiveGameData
 
     extern const uint8_t BotwBuildId160[8];
     const Layout& Botw160();
+    extern const uint8_t BotwBuildId190[16];
+    const Layout& Botw190();
 
     struct Report
     {

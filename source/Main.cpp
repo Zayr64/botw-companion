@@ -66,7 +66,10 @@ static bool SaveManualProgress()
 {
     if (!ManualProgress::CanPersist())
         return false;
-    return ManualProgress::Flush();
+    const bool saved = ManualProgress::Flush();
+    if (!ManualProgress::LastMessage().empty())
+        Log(ManualProgress::LastMessage());
+    return saved;
 }
 
 static void MigrateLegacyKorokProgress()
@@ -165,11 +168,11 @@ void cleanUp()
         Log("Failed top open settings file (cleanUp())");
 
     if (!ManualProgress::CanPersist())
-        Log("Preserved future manual progress file");
-    else if (SaveManualProgress())
-        Log("Saved manual progress");
+        Log("Preserved manual progress file (unsupported version or read error)");
+    else if (!ManualProgress::IsDirty())
+        Log("Manual progress unchanged at shutdown");
     else
-        Log("Failed to save manual progress");
+        SaveManualProgress();
 
     Log("SHUTDOWN: map cleanup begin");
     Map::Destroy();
@@ -307,15 +310,8 @@ int main()
 
     settingsFile.close();
 
-    std::ifstream manualProgressFile("sdmc:/switch/botw-unexplored/manual_progress.dat");
-    if (manualProgressFile.is_open())
-    {
-        const ManualProgress::LoadResult result = ManualProgress::Load(manualProgressFile);
-        if (result == ManualProgress::LoadResult::FutureVersion)
-            Log("Manual progress file uses an unsupported future version");
-        else if (result == ManualProgress::LoadResult::Invalid)
-            Log("Ignoring invalid manual progress file");
-    }
+    ManualProgress::LoadFile();
+    Log(ManualProgress::LastMessage());
 
     bool hasDoneFirstDraw = false;
     bool hasLoadedSave = false;

@@ -308,6 +308,29 @@ const LiveGameData::Layout& LiveGameData::Botw160()
     return layout;
 }
 
+// BotW 1.9.0 profile: hardware-tested offsets; object layout shared with 1.6.0.
+const uint8_t LiveGameData::BotwBuildId190[16] = {
+    0xCD, 0x57, 0xB2, 0x3F, 0xA4, 0xBB, 0xAD, 0x65,
+    0x80, 0x3D, 0x97, 0x88, 0xC0, 0x18, 0x21, 0xEE
+};
+
+const LiveGameData::Layout& LiveGameData::Botw190()
+{
+    static const Layout layout = [] {
+        Layout l = Botw160();
+        l.managerPointer = 0x1E3B188;
+        l.playerPointer = 0x1E13ED0;
+        l.kinds[0].vtable = 0x1D21A20;
+        l.kinds[1].vtable = 0x1D21AE8;
+        l.kinds[2].vtable = 0x1D21C78;
+        l.kinds[3].vtable = 0x1D21F98;
+        l.kinds[4].vtable = 0x1D21BB0;
+        l.kinds[5].vtable = 0x1D21D40;
+        return l;
+    }();
+    return layout;
+}
+
 bool LiveGameData::Scan(Memory& memory, uint64_t mainBase, const Layout& layout, Visitor& visitor, Report& report,
                         const Options& options)
 {
