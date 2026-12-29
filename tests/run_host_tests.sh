@@ -49,6 +49,8 @@ fi
 /tmp/test_mode_change_decision
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_navigation.cpp source/Navigation.cpp -o /tmp/test_navigation
 /tmp/test_navigation
+"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_button_pair.cpp -o /tmp/test_button_pair
+/tmp/test_button_pair
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_localization.cpp source/Localization.cpp source/LanguageCatalog.cpp -o /tmp/test_localization
 /tmp/test_localization
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_language_catalog.cpp source/LanguageCatalog.cpp -o /tmp/test_language_catalog

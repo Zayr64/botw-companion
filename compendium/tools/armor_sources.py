@@ -16,7 +16,7 @@ The rules were checked on 01/12/2026 against a dump of 1.9.0 and a save:
 - Chests: TBox_* of the map with the piece as DropActor, without the Master Mode ones (IsHardModeActor), and those inside
   the shrines (Pack/DungeonNNN.pack, the DLC's too).
 - The rest, by hand: the quests whose log or event gives a piece (QUEST_PIECES; the names come from the game's text),
-  the amiibo by armor series, and Sheik's Mask (no file says where; the Champions' Ballad brought it).
+  the amiibo by armor series, and the five pieces that have none and are in an amiibo's drop table (AMIIBO_PIECES).
 The game's text and positions only go to the SD card, never into this repository.
 """
 import math
@@ -28,8 +28,7 @@ from gen_quests import map_units
 
 DOT = " · "
 # What gives the pieces that no shop or chest does: a quest of the log (by its name in QuestProduct). Found in the
-# game's files on 01/12: the quest's log text or its event names the piece; the four Divine Helms are the rewards of the
-# Champions' Ballad's songs (the list of phatnguyen-v1/botw-progress, MIT, matched to the four quests).
+# game's files on 01/12: the quest's log text or its event names the piece.
 QUEST_PIECES = {
     "Armor_006_Upper": "Water_Relic",            # Demo344_0
     "Armor_006_Lower": "RinelSearch",            # QL_RinelSearch_Finish
@@ -39,12 +38,11 @@ QUEST_PIECES = {
     "Armor_141_Lower": "Gerudo_Ch_SnowBoots",     # the Snow Boots that go up (GetItemByName, 04/12)
     "Armor_115_Head": "Gerudo_Ch_Helmet",
     "Armor_116_Upper": "PictureMemory",           # Npc_Kakariko001, step flag Kakariko001_GaveChampionShirt
-    "Armor_181_Head": "BalladOfHeroZora",
-    "Armor_182_Head": "BalladOfHeroRito",
-    "Armor_183_Head": "BalladOfHeroGoron",
-    "Armor_184_Head": "BalladOfHeroGerudo",
 }
-DLC_PIECES = {"Armor_220_Head": "The Champions' Ballad"}
+# The four Divine Helms and Sheik's Mask, by the drop table that has each: Item_Amiibo_DropTable_014, 013, 012, 015
+# and 003 (found by sklart; until 29/12 the app gave them to the Champions' Ballad).
+AMIIBO_PIECES = {"Armor_181_Head": "Mipha", "Armor_182_Head": "Revali", "Armor_183_Head": "Daruk",
+                 "Armor_184_Head": "Urbosa", "Armor_220_Head": "Sheik"}
 AMIIBO = {"AmiiboOcarinaOfTime": "Link (Ocarina of Time)", "AmiiboWindWaker": "Toon Link (The Wind Waker)",
           "AmiiboTwilightPrincess": "Link (Twilight Princess)", "AmiiboSkywardSword": "Link (Skyward Sword)",
           "AmiiboFirstHero": "8-bit Link", "AmiiboMajorasMask": "Link (Majora's Mask)"}
@@ -191,14 +189,13 @@ def armor_source_lines(romfs, dlc, info, names, texts, lines):
         location = marker_at.get(str(q.get("Location", "")))
         points = givers if len(givers) == 1 else [location] if location else []
         add(piece, "quest", points, "Quest" + DOT + name)
-    for piece, text in DLC_PIECES.items():
-        add(piece, "dlc", [], text)
 
     count = 0
     for p in pieces:
         series = str(armor[p].get("seriesArmorSeriesType", ""))
-        if not found[p] and series in AMIIBO:
-            add(p, "amiibo", [], "amiibo" + DOT + AMIIBO[series])
+        figure = AMIIBO_PIECES.get(p) or AMIIBO.get(series)
+        if not found[p] and figure:
+            add(p, "amiibo", [], "amiibo" + DOT + figure)
         for kind, points, text in found[p]:
             lines.append("ARMORSRC %08x %s %d%s %s" % (crc(p), kind, len(points),
                                                        "".join(" %.1f %.1f" % pt for pt in points), text))

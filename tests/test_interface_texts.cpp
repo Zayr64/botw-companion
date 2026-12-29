@@ -19,7 +19,7 @@ int main()
     const auto ru = LanguageCatalog::Find("ru");
 
     Localization::Initialize(LanguageCatalog::English);
-    assert(Localization::Get(Text::RedHinox) == "Red" && Localization::Get(Text::GoldLynel) == "Golden");
+    assert(Localization::Get(Text::RedHinox) == "Red Hinox" && Localization::Get(Text::GoldLynel) == "Golden Lynel");
     assert(std::string(T(Msg::MapTab)) == "Map" && std::string(T(Msg::ArmorTab)) == "Armor");
     assert(CompendiumText::Number(-1234567) == "-1,234,567");
     assert(CompendiumText::HeartCount(12) == "3 hearts" && CompendiumText::HeartCount(4) == "1 heart");

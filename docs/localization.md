@@ -1,7 +1,9 @@
 # Interface localization
 
-The app follows the console's language: Russian on a console in Russian, English on any other. There is nothing to
-choose in the app. The translation and the catalog are by [sklart](https://github.com/sklart).
+The app follows the console's language: Russian on a console in Russian, English on any other. A
+hidden menu on the map (hold `ZL`, then `ZR`, and press `Y`) keeps another choice in
+`sdmc:/switch/botw-companion/language.txt`: `system`, or a language's tag. The translation, the catalog and the menu are by
+[sklart](https://github.com/sklart).
 
 The texts are in `locales/en.json` and `locales/ru.json`, looked up by key. `map.*`, `compendium.*` (the tabs) and
 `diagnostic.*` (why the game could not be read) are contexts of their own; `shared.*` is for a text with the same

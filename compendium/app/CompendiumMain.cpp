@@ -777,6 +777,16 @@ namespace
         return SwitchStyle::SourceText(source, app.loaded.saveTime, false, brief, dot, hasDot);
     }
 
+    // The numbers of the header, and the top of a picture beside them, so that its drawing is level with their middle.
+    // `middle` is where the drawing's own middle is in its file, from the top: the game draws the fairy high in hers.
+    constexpr float StatusScale = 0.46f, StatusBaseline = 37.0f;
+    constexpr float FairyMiddle = 0.42f, RupeeMiddle = 0.49f;
+
+    float StatusPictureTop(float size, float middle)
+    {
+        return StatusBaseline - SwitchStyle::CapHeight(*g_font, StatusScale) * 0.5f - size * middle;
+    }
+
 #ifdef BOTW_COMPANION
     // The fairies, beside the rupees and as them, in the header of every section: the three of the game's limit, lit the
     // ones in the pouch, and "+1" and up for the ones above it (chosen over "3/3" and over a number with three segments).
@@ -790,7 +800,7 @@ namespace
         int fairies = 0;
     };
 
-    constexpr float StatusScale = 0.46f, StatusGap = 14.0f;
+    constexpr float StatusGap = 14.0f;
     constexpr float FairyStep = 15.0f, FairyMissing = 0.34f;
 
     float StatusIconSize(const StatusItem& item)
@@ -831,13 +841,13 @@ namespace
             const float size = StatusIconSize(item), top = 27.0f - size * 0.5f;
             if (!item.moon)
                 for (int i = 0; i < CompanionStatus::FairyLimit; i++)
-                    Icons::Item("Animal_Insect_F", x + FairyStep * i, top, size,
+                    Icons::Item("Animal_Insect_F", x + FairyStep * i, StatusPictureTop(size, FairyMiddle), size,
                                 glm::vec4(1.0f, 1.0f, 1.0f, i < item.fairies ? 1.0f : FairyMissing));
             else if (Icons::HasUi("blood-moon"))
                 Icons::Ui("blood-moon", x, top, size);
             else // without the game's picture on the SD
                 g_shapes->AddCircle(glm::vec2(x + size * 0.5f, ScreenH - 27.0f), 9.0f, glm::vec4(0.84f, 0.17f, 0.20f, 1.0f));
-            x = Text(item.text, x + StatusIconWidth(item), 37, StatusScale, item.color) + StatusGap;
+            x = Text(item.text, x + StatusIconWidth(item), StatusBaseline, StatusScale, item.color) + StatusGap;
         }
     }
 #endif
@@ -883,7 +893,7 @@ namespace
         }
 #endif
         const std::string rupees = hasRupees ? Number(rupeeCount) : std::string();
-        const float rupeesW = hasRupees ? Width(rupees, 0.46f) + 40 : 0.0f;
+        const float rupeesW = hasRupees ? Width(rupees, StatusScale) + 40 : 0.0f;
         glm::vec3 dot;
         bool hasDot = false;
         std::string source = SourceText(app, false, dot, hasDot);
@@ -952,9 +962,9 @@ namespace
                                        true, ChipColor, hasDot ? &dot : nullptr, master) + 16;
         if (hasRupees)
         {
-            const float w = Width(rupees, 0.46f);
-            Text(rupees, right, 37, 0.46f, TextColor, ALIGN_RIGHT);
-            Icons::Ui("rupee", right - w - 40, 12, 30);
+            const float w = Width(rupees, StatusScale);
+            Text(rupees, right, StatusBaseline, StatusScale, TextColor, ALIGN_RIGHT);
+            Icons::Ui("rupee", right - w - 40, StatusPictureTop(30, RupeeMiddle), 30);
             right -= w + 40;
         }
 #ifdef BOTW_COMPANION
@@ -2153,6 +2163,7 @@ namespace
         case ArmorState::NeedsFairy: return T(Msg::NeedsAnotherGreatFairy);
         case ArmorState::Missing: return T(Msg::Missing);
         case ArmorState::NotCarried: return T(Msg::HadNotCarried);
+        case ArmorState::Borrowed: return T(Msg::Borrowed);
         default: return T(Msg::Complete);
         }
     }
@@ -2264,6 +2275,7 @@ namespace
         case ArmorState::NeedsFairy: state = next + T(Msg::NeedsAnotherGreatFairy2); break;
         case ArmorState::Missing: state = T(Msg::Missing); break;
         case ArmorState::NotCarried: state = T(Msg::HadNotCarriedNow); break;
+        case ArmorState::Borrowed: state = T(Msg::BorrowedOnlyYourOwnPairCanBe); break;
         default: state = p.MaxStars() > 0 ? T(Msg::AllStars) : T(Msg::NoUpgrades); break;
         }
         Text(state, x, y, 0.42f, ArmorStateColor(p.state));
@@ -2365,19 +2377,30 @@ namespace
         {
             static const char* chips[static_cast<int>(ArmorState::Count)] = {T(Msg::UpgradeNow), T(Msg::NeedMaterials),
                                                                              T(Msg::NeedAFairy), T(Msg::Missing),
-                                                                             T(Msg::NotCarried), T(Msg::Complete)};
+                                                                             T(Msg::NotCarried), T(Msg::Complete),
+                                                                             T(Msg::Borrowed)};
             const int shown = ArmorGroupOf(app);
-            float x = 24;
-            for (int g : ArmorGroups(app))
+            const std::vector<int> groups = ArmorGroups(app);
+            std::vector<std::string> labels;
+            float total = -6;
+            for (int g : groups)
             {
                 int n = 0;
                 for (const ArmorPiece& p : plan.pieces)
                     n += static_cast<int>(p.state) == g;
-                const std::string label = std::string(chips[g]) + "  " + std::to_string(n);
-                const float w = Width(label, SmallText) + 24;
-                RoundRect(x, top, w, 32, 16, g == shown ? SwitchStyle::Lift(0.16f) : CardColor);
-                Text(label, x + 12, top + 22, SmallText, g == shown ? Gold : TextDim);
-                x += w + 6;
+                labels.push_back(std::string(chips[g]) + "  " + std::to_string(n));
+                total += Width(labels.back(), SmallText) + 24 + 6;
+            }
+            // Smaller when the row would pass the edge: with every group there, or in a language of longer words
+            const float fit = std::min(1.0f, (ScreenW - 48) / total);
+            float x = 24;
+            for (size_t i = 0; i < groups.size(); ++i)
+            {
+                const bool on = groups[i] == shown;
+                const float w = Width(labels[i], SmallText * fit) + 24 * fit;
+                RoundRect(x, top, w, 32, 16, on ? SwitchStyle::Lift(0.16f) : CardColor);
+                Text(labels[i], x + 12 * fit, top + 22, SmallText * fit, on ? Gold : TextDim);
+                x += w + 6 * fit;
             }
             listTop = top + 32 + 12;
         }

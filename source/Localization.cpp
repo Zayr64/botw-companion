@@ -1,8 +1,11 @@
 #include "Localization.h"
 
 #include <array>
+#include <cerrno>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
+#include <sys/stat.h>
 #include <vector>
 #include "DataFileEnd.h"
 
@@ -20,7 +23,21 @@ namespace
     constexpr std::size_t MessageCount = sizeof(messageKeys) / sizeof(*messageKeys);
     static_assert(MessageCount == static_cast<std::size_t>(Localization::Text::Count), "Incomplete map message keys");
 
+    Localization::Language preference = Localization::System;
     Localization::Language active = LanguageCatalog::English;
+
+    bool ReadPreference(const std::string& path, Localization::Language& language)
+    {
+        std::ifstream in(path);
+        std::string tag;
+        if (!(in >> tag))
+            return false;
+        const Localization::Language found = tag == "system" ? Localization::System : LanguageCatalog::Find(tag);
+        if (found == LanguageCatalog::Unknown && tag != "system")
+            return false;
+        language = found;
+        return true;
+    }
 }
 
 const std::string& Localization::Get(Text text)
@@ -61,9 +78,48 @@ const std::string& Localization::GetObjectTypeName(Data::ObjectType objectType)
     return Get(names[static_cast<size_t>(index)]);
 }
 
-void Localization::Initialize(Language consoleLanguage)
+void Localization::Initialize(Language consoleLanguage, const std::string& path)
 {
-    active = consoleLanguage < LanguageCatalog::Count() ? consoleLanguage : LanguageCatalog::English;
+    preference = System;
+    // Without the file, its copy: the app may have been closed between the two renames of SavePreference
+    struct stat info;
+    if (!path.empty() && !ReadPreference(path, preference) && stat(path.c_str(), &info) != 0)
+        ReadPreference(path + ".bak", preference);
+    const Language chosen = preference == System ? consoleLanguage : preference;
+    active = chosen < LanguageCatalog::Count() ? chosen : LanguageCatalog::English;
+}
+
+Localization::Language Localization::Preference() { return preference; }
+
+bool Localization::SavePreference(Language language, const std::string& path)
+{
+    if (path.empty() || (language != System && language >= LanguageCatalog::Count()))
+        return false;
+    const auto slash = path.find_last_of('/');
+    if (slash != std::string::npos)
+        mkdir(path.substr(0, slash).c_str(), 0777);
+    const std::string fresh = path + ".tmp", backup = path + ".bak";
+    std::ofstream out(fresh, std::ios::trunc);
+    out << (language == System ? "system" : LanguageCatalog::Info(language).tag) << '\n';
+    out.close();
+    if (!out)
+    {
+        std::remove(fresh.c_str());
+        return false;
+    }
+    // The console does not rename over a file: the old one waits as a copy until the new one is in its place
+    std::remove(backup.c_str());
+    const bool had = std::rename(path.c_str(), backup.c_str()) == 0;
+    if (std::rename(fresh.c_str(), path.c_str()) != 0)
+    {
+        if (had)
+            std::rename(backup.c_str(), path.c_str());
+        std::remove(fresh.c_str());
+        return false;
+    }
+    std::remove(backup.c_str());
+    preference = language;
+    return true;
 }
 
 Localization::Language Localization::ActiveLanguage() { return active; }

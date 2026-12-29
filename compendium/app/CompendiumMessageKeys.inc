@@ -1,6 +1,8 @@
 // The texts of the tabs, by their keys in locales/.
 COMPENDIUM_KEY(AStrongerEffect, "compendium.AStrongerEffect")
 COMPENDIUM_KEY(AfterAnotherFairy, "compendium.AfterAnotherFairy")
+COMPENDIUM_KEY(Borrowed, "compendium.Borrowed")
+COMPENDIUM_KEY(BorrowedOnlyYourOwnPairCanBe, "compendium.BorrowedOnlyYourOwnPairCanBe")
 COMPENDIUM_KEY(AfterLevel0f, "compendium.AfterLevel0f")
 COMPENDIUM_KEY(AllStars, "compendium.AllStars")
 COMPENDIUM_KEY(AlreadyDefeated, "compendium.AlreadyDefeated")

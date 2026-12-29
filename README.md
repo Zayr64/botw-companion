@@ -52,6 +52,8 @@ Some of what the app shows is the game's own data, which is not distributed here
 
 The app follows the console's language: Russian on a console in Russian, English on any other ([docs/localization.md](docs/localization.md)). Russian translation by [sklart](https://github.com/sklart).
 
+To use another language than the console's, on the map hold `ZL`, then `ZR`, and press `Y`. The choice applies the next time the app opens; "System" goes back to the console's.
+
 ## Controls
 
 The bar at the bottom of the screen always shows what each button does. The main ones on the map:
