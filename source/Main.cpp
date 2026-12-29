@@ -21,6 +21,7 @@
 #include "Accounts.h"
 #include "Dialog.h"
 #include "Legend.h"
+#include "ConsoleLanguage.h"
 #include "Localization.h"
 #include "Log.h"
 #include "Measure.h"
@@ -209,6 +210,8 @@ int main()
     LogInit();
     Measure::Start();
     Log("START: main");
+    Localization::Initialize(ConsoleLanguage());
+    Log(std::string("Language: ") + LanguageCatalog::Info(Localization::ActiveLanguage()).tag);
 
     // To be able to run memory cleanup when the app closes
     if (R_FAILED(appletLockExit()))
@@ -366,7 +369,7 @@ int main()
                 mapSource = Map::SourceText(mapDot, mapHasDot);
             }
             else if (!hasLoadedSave)
-                mapSource = mapSourceBrief = "Reading the save..."; // the first frames
+                mapSource = mapSourceBrief = Localization::Get(Localization::Text::ReadingSave); // the first frames
             // The map's toast over a tab too ("-" there, or the first read with the app opened on a tab)
             std::string toast;
             bool toastWarning = false;
@@ -440,7 +443,7 @@ int main()
                 Map::UpdateMapObjects();
                 if (SavefileIO::GameIsRunning && !SavefileIO::LiveSynced)
                     Ui::Toast(Localization::Get(Localization::Text::ToastSyncFailed) + ": " +
-                              SavefileIO::CurrentState.liveMessage, true);
+                              Localization::LiveError(SavefileIO::CurrentState.liveMessage), true);
                 MigrateLegacyKorokProgress();
             }
             Measure::Step("map objects");

@@ -56,7 +56,7 @@ namespace SettingsIO
         std::array<bool, CategoryCount> visible = {{true, true, false, false, false, false, false, false, false, false,
                                                     false, false, true, true, true, true, true, false, false, true}};
         int showMode = 0;  // Kept in the file format for older releases; the app shows only what is missing.
-        int language = -1; // Kept in the file format for older releases; the app is English only.
+        int language = -1; // Kept in the file format for older releases; the app follows the console's language.
     };
 
     enum class LoadResult

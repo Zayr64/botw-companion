@@ -3,183 +3,36 @@
 #include <string>
 
 #include "ObjectTypes.h"
+#include "LanguageCatalog.h"
 
-// User interface strings. The app is English only.
+// The texts of the interface, in the language of the console.
 namespace Localization
 {
     enum class Text
     {
-        Exit,
-        ChooseProfile,
-        TryAgain,
-        NoSaveTitle,
-        NoSaveText,
-        DamagedSaveTitle,
-        DamagedSaveText,
-        NoProfileTitle,
-        NoProfileText,
-        ProfileErrorTitle,
-        ProfileErrorText,
-        GameRunningTitle,
-        GameRunningText,
-        No,
-        Legend,
-        Close,
-        Koroks,
-        Shrines,
-        Hinoxes,
-        Taluses,
-        Moldugas,
-        Locations,
-        MarkFound,
-        Position,
-        Found,
-        ObjectInfo,
-        NextMissing,
-        Korok,
-        Shrine,
-        DLCShrine,
-        Location,
-        Hinox,
-        StoneTalus,
-        Molduga,
-        MapCompletion,
-        ShrineCompleted,
-        HintOpen,
-        HintNearest,
-        HintAtAim,
-        HintLink,
-        HintLegend,
-        HintSync,
-        HintExit,
-        HintBack,
-        HintPhoto,
-        HintMarkFound,
-        HintPreviousNext,
-        HintOthersHere,
-        HintShowHide,
-        HintClose,
-        HintMasterMode,
-        HintNormalMode,
-        MapCompletionLong,
-        Discovered,
-        NotDiscovered,
-        NotCompleted,
-        AllChestsOpened,
-        ChestsLeft,
-        MarkedByYou,
-        Defeated,
-        KorokSeed,
-        ToastMarked,
-        ToastSynced,
-        ToastNoChange,
-        ToastSyncFailed,
-        ToastNothingHere,
-        ToastNothingMissing,
-        NewSince,
-        Of,
-        Chests,
-        ArmorChests, // the three groups of special chests, in the order of Data::ChestGroup
-        WeaponChests,
-        MaterialChests,
-        RareChests, // the three together, in the legend
-        TreasureChest,
-        SpecialChest,
-        Opened,
-        ChestEnemyCamp,
-        ChestShrines, // in the order of Data::ChestHow
-        ChestKohga,
-        ChestRuta,
-        ChestRudania,
-        ChestMedoh,
-        ChestNaboris,
-        ChestCollaboration,
-        ChestStalnox,
-        ChestWall,
-        ChestMagnesis,
-        RedHinox, // in the order of Data::BossType
-        BlueHinox,
-        BlackHinox,
-        Stalnox,
-        StalnoxAllDay,
-        StoneTalusType,
-        LuminousTalus,
-        RareTalus,
-        IgneoTalus,
-        FrostTalus,
-        OnlyAtNight,
-        OnlyInMasterMode,
-        EnemyCamps,
-        EnemyCamp,
-        Lynels,
-        Lynel,
-        RedLynel, // in the order of Data::LynelType
-        BlueLynel,
-        WhiteLynel,
-        SilverLynel,
-        GoldLynel,
-        Walls,
-        BreakableWall,
-        Broken,
-        Towers,
-        ShrineChests,
-        GreatFairies,
-        DivineBeasts,
-        DivineBeastChests,
-        Compendium,
-        Creatures, // the five sections of the compendium, in the order of Data::CompendiumCategory
-        Monsters,
-        Materials,
-        Equipment,
-        Treasure,
-        Memories,
-        QuestsToTake,
-        BloodMoon,
-        HeroPath,
-        Quests,
-        QuestsInProgressLabel,
-        QuestsToTakeLabel,
-        Quest,
-        SideQuestTitle,
-        ShrineQuestTitle,
-        QuestNotTaken,
-        QuestNotYet,
-        QuestAfter,
-        QuestAfterTaking,
-        QuestDuring,
-        ShrineHiddenQuest,
-        ShrineHiddenSomeQuest,
-        ShrineHiddenTorches,
-        ShrineHiddenLuminous,
-        ShrineIce,
-        MainQuestTitle,
-        QuestInProgress,
-        QuestNoMarker,
-        QuestGivenBy,
-        QuestReward,
-        Tower,
-        GreatFairy,
-        TowerActivated,
-        FairyAwake,
-        ChestItemHad,
-        HorseGodAwake,
-        HorseGodAsleep,
-        HintSection,
-        HeroPathOn,
-        HeroPathOff,
-        HeroPathNone,
-        HintNext,
-        HintNextArea,
-        HintSource,
-        HintFullMap,
-        HintNextPlace,
-        HintType,
-        HintNearestMissing,
-        HintMove,
-        HintResetZoom,
+#define MAP_MESSAGE(id) id,
+#define MAP_SHARED_MESSAGE(id, shared) id,
+#define MAP_ALIAS_MESSAGE(id, base) id,
+#include "MapMessageKeys.inc"
+#undef MAP_ALIAS_MESSAGE
+#undef MAP_SHARED_MESSAGE
+#undef MAP_MESSAGE
         Count
     };
 
+    using Language = LanguageCatalog::Locale;
+    // The console's language, or English when there is no catalog for it
+    void Initialize(Language consoleLanguage);
+    Language ActiveLanguage();
+    inline std::string Format(const char* key, std::initializer_list<LanguageCatalog::Argument> arguments)
+    {
+        return LanguageCatalog::Format(ActiveLanguage(), key, arguments);
+    }
+    bool IsRussian();
+    // The file of the game's names in this language ("quests.ru.txt" for "quests.txt") when there is a whole one, else
+    // the one asked for, in English
+    std::string ResourcePath(const std::string& path);
+    std::string LiveError(const std::string& diagnostic);
     const std::string& Get(Text text);
     const std::string& GetObjectTypeName(Data::ObjectType objectType);
 }

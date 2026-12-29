@@ -48,6 +48,10 @@ Some of what the app shows is the game's own data, which is not distributed here
 
 [docs/details.md](docs/details.md) has the commands, and the optional high-resolution map and game fonts.
 
+### Language
+
+The app follows the console's language: Russian on a console in Russian, English on any other ([docs/localization.md](docs/localization.md)). Russian translation by [sklart](https://github.com/sklart).
+
 ## Controls
 
 The bar at the bottom of the screen always shows what each button does. The main ones on the map:

@@ -25,6 +25,8 @@ list_skipped() {
 }
 trap list_skipped EXIT
 compiler="${CXX:-g++}"
+python3 tools/gen_language_catalog.py --check
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_language_catalog_generator.py
 sanitizers=()
 if [[ "${SANITIZE:-0}" == "1" ]]; then
     sanitizers=(-fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -47,8 +49,12 @@ fi
 /tmp/test_mode_change_decision
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_navigation.cpp source/Navigation.cpp -o /tmp/test_navigation
 /tmp/test_navigation
-"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_localization.cpp source/Localization.cpp -o /tmp/test_localization
+"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_localization.cpp source/Localization.cpp source/LanguageCatalog.cpp -o /tmp/test_localization
 /tmp/test_localization
+"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_language_catalog.cpp source/LanguageCatalog.cpp -o /tmp/test_language_catalog
+/tmp/test_language_catalog
+"$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource -Icompendium/app -Icompendium/source tests/test_interface_texts.cpp source/Localization.cpp source/LanguageCatalog.cpp source/LocalizedMap.cpp source/ShrineTexts.cpp compendium/app/CompendiumText.cpp compendium/source/Cook.cpp compendium/source/CookData.cpp -o /tmp/test_interface_texts
+/tmp/test_interface_texts
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_image_viewer_layout.cpp source/ImageViewerLayout.cpp -o /tmp/test_image_viewer_layout
 /tmp/test_image_viewer_layout
 "$compiler" -std=c++14 -Wall -Wextra -pedantic "${sanitizers[@]}" -Isource tests/test_map_completion.cpp source/MapCompletion.cpp -o /tmp/test_map_completion
