@@ -1102,6 +1102,17 @@ const PlacePoint PlacePoints[] = {
     {-1455, 1052}, {-902, 1128}, {2483, 3323},
     // Shops
     {-930, 832}, {-537, 1457}, {654, -1239},
+    // Guardians that drop cores
+    {-3668, -3157}, {-3555, -624}, {-3442, -547}, {-2334, 2987}, {-1890, 3779}, {-1847, 3003}, {-1579, 2708}, {-839, 70}, {-836, -440}, {-784, 631},
+    {-734, -869}, {-723, -216}, {-703, -802}, {-703, -649}, {-634, -414}, {-575, 550}, {-515, -478}, {-475, -279}, {-472, -945}, {-456, -1088},
+    {-454, -859}, {-388, -723}, {-382, -825}, {-362, -1011}, {-361, -323}, {-357, -862}, {-357, -471}, {-340, -1091}, {-335, -962}, {-318, -969},
+    {-312, -911}, {-255, -193}, {-254, -957}, {-254, -652}, {-254, -334}, {-254, 562}, {-251, -1205}, {-220, -432}, {-210, -968}, {-188, -866},
+    {-186, -1375}, {-175, 152}, {-154, -993}, {-150, -1034}, {-146, -851}, {-115, -100}, {-101, -416}, {-92, -1009}, {-92, -936}, {-56, -1047},
+    {-40, -960}, {-40, -818}, {-32, -909}, {-15, -741}, {19, -877}, {54, -579}, {70, -277}, {71, -104}, {120, 272}, {168, -371},
+    {188, -852}, {195, -1164}, {266, -182}, {394, 244}, {394, 680}, {430, -1092}, {568, 3948}, {1274, 1377}, {1277, 1185}, {1406, 1205},
+    {1540, 2408}, {1856, 406}, {2287, -1775}, {2396, -1633}, {3210, -1502}, {3333, -1602}, {3372, -1432}, {3379, -1555}, {3590, -2497}, {3625, -1603},
+    {3637, -2570}, {3681, -1512}, {3694, -2511}, {4589, -3619}, {4624, -954}, {4633, -3657}, {4641, -1258}, {4643, -3613}, {4649, -1402}, {4655, -3678},
+    {4664, -2830}, {4668, -3623}, {4678, -3658}, {4698, -2996}, {4720, -3665},
     // Hinoxes
     {-4531, -2679}, {-3794, -1557}, {-2370, -420}, {-1704, 1777}, {-1535, -172}, {-1177, 119}, {-752, -1268}, {-481, -2040}, {342, -3116}, {421, 330},
     {626, -306}, {1031, 3496}, {1331, 2624}, {1493, 3092}, {1969, 97}, {2415, 1178}, {2421, 2783}, {2485, -134}, {2694, 2968}, {2768, 2712},
@@ -2349,7 +2360,7 @@ const PlacePoint PlacePoints[] = {
     // Shops
     {3319, -493},
 };
-const int PlacePointsCount = 21633;
+const int PlacePointsCount = 21728;
 
 const PlaceGroup PlaceGroups[] = {
     {"In the wild", PlaceKind::Points, 0, 76},
@@ -2403,175 +2414,176 @@ const PlaceGroup PlaceGroups[] = {
     {"Shops", PlaceKind::Points, 10214, 1},
     {"Shops", PlaceKind::Points, 10215, 3},
     {"Shops", PlaceKind::Points, 10218, 3},
-    {"Hinoxes", PlaceKind::Points, 10221, 30},
-    {"Hinoxes", PlaceKind::Points, 10251, 40},
-    {"Route of Dinraal", PlaceKind::Route, 10291, 232},
-    {"Chuchus", PlaceKind::Points, 10523, 104},
-    {"Fire-Breath Lizalfos", PlaceKind::Points, 10627, 61},
-    {"Ice-Breath Lizalfos", PlaceKind::Points, 10688, 37},
-    {"Electric Lizalfos", PlaceKind::Points, 10725, 21},
-    {"Fire Keese", PlaceKind::Points, 10746, 49},
-    {"Electric Keese", PlaceKind::Points, 10795, 31},
-    {"Ice Keese", PlaceKind::Points, 10826, 55},
-    {"Route of Naydra", PlaceKind::Route, 10881, 94},
-    {"Route of Farosh", PlaceKind::Route, 10975, 158},
-    {"Shops", PlaceKind::Points, 11133, 2},
-    {"In the wild", PlaceKind::Points, 11135, 174},
-    {"In the wild", PlaceKind::Points, 11309, 46},
-    {"In the wild", PlaceKind::Points, 11355, 5},
-    {"Appears by region", PlaceKind::Region, 11360, 424},
-    {"In the wild", PlaceKind::Points, 11784, 19},
-    {"In the wild", PlaceKind::Points, 11803, 32},
-    {"Appears by region", PlaceKind::Region, 11835, 136},
-    {"In the wild", PlaceKind::Points, 11971, 1133},
-    {"Shops", PlaceKind::Points, 13104, 4},
-    {"In the wild", PlaceKind::Points, 13108, 386},
-    {"In the wild", PlaceKind::Points, 13494, 175},
-    {"Shops", PlaceKind::Points, 13669, 1},
-    {"In the wild", PlaceKind::Points, 13670, 113},
-    {"Shops", PlaceKind::Points, 13783, 2},
-    {"Shops", PlaceKind::Points, 13785, 1},
-    {"In the wild", PlaceKind::Points, 13786, 31},
-    {"Shops", PlaceKind::Points, 13817, 2},
-    {"Shops", PlaceKind::Points, 13819, 5},
-    {"Animals", PlaceKind::Points, 13824, 113},
-    {"Animals", PlaceKind::Points, 13937, 109},
-    {"In the wild", PlaceKind::Points, 14046, 2089},
-    {"Shops", PlaceKind::Points, 16135, 1},
-    {"In the wild", PlaceKind::Points, 16136, 112},
-    {"Shops", PlaceKind::Points, 16248, 2},
-    {"In the wild", PlaceKind::Points, 16250, 189},
-    {"Shops", PlaceKind::Points, 16439, 1},
-    {"In the wild", PlaceKind::Points, 16440, 457},
-    {"Shops", PlaceKind::Points, 16897, 3},
-    {"Rare ore deposits", PlaceKind::Points, 16900, 258},
-    {"Taluses", PlaceKind::Points, 17158, 7},
-    {"Taluses", PlaceKind::Points, 17165, 19},
-    {"Shops", PlaceKind::Points, 17184, 1},
-    {"Taluses", PlaceKind::Points, 17185, 23},
-    {"Taluses", PlaceKind::Points, 17208, 25},
-    {"Enemies, silver or stronger", PlaceKind::Points, 17233, 496},
-    {"Shops", PlaceKind::Points, 17729, 1},
-    {"Taluses", PlaceKind::Points, 17730, 12},
-    {"Taluses", PlaceKind::Points, 17742, 24},
-    {"Shops", PlaceKind::Points, 17766, 1},
-    {"Shops", PlaceKind::Points, 17767, 1},
-    {"Ore deposits", PlaceKind::Points, 17768, 1932},
-    {"Taluses", PlaceKind::Points, 19700, 40},
-    {"Taluses", PlaceKind::Points, 19740, 30},
-    {"Shops", PlaceKind::Points, 19770, 5},
-    {"Luminous Stone deposits", PlaceKind::Points, 19775, 447},
-    {"Taluses", PlaceKind::Points, 20222, 12},
-    {"Taluses", PlaceKind::Points, 20234, 10},
-    {"Taluses", PlaceKind::Points, 20244, 10},
-    {"In the wild", PlaceKind::Points, 20254, 78},
-    {"In the wild", PlaceKind::Points, 20332, 131},
-    {"In the wild", PlaceKind::Points, 20463, 36},
-    {"In the wild", PlaceKind::Points, 20499, 5},
-    {"Shops", PlaceKind::Points, 20504, 2},
-    {"In the wild", PlaceKind::Points, 20506, 1126},
-    {"Shops", PlaceKind::Points, 21632, 1},
+    {"Guardians that drop cores", PlaceKind::Points, 10221, 95},
+    {"Hinoxes", PlaceKind::Points, 10316, 30},
+    {"Hinoxes", PlaceKind::Points, 10346, 40},
+    {"Route of Dinraal", PlaceKind::Route, 10386, 232},
+    {"Chuchus", PlaceKind::Points, 10618, 104},
+    {"Fire-Breath Lizalfos", PlaceKind::Points, 10722, 61},
+    {"Ice-Breath Lizalfos", PlaceKind::Points, 10783, 37},
+    {"Electric Lizalfos", PlaceKind::Points, 10820, 21},
+    {"Fire Keese", PlaceKind::Points, 10841, 49},
+    {"Electric Keese", PlaceKind::Points, 10890, 31},
+    {"Ice Keese", PlaceKind::Points, 10921, 55},
+    {"Route of Naydra", PlaceKind::Route, 10976, 94},
+    {"Route of Farosh", PlaceKind::Route, 11070, 158},
+    {"Shops", PlaceKind::Points, 11228, 2},
+    {"In the wild", PlaceKind::Points, 11230, 174},
+    {"In the wild", PlaceKind::Points, 11404, 46},
+    {"In the wild", PlaceKind::Points, 11450, 5},
+    {"Appears by region", PlaceKind::Region, 11455, 424},
+    {"In the wild", PlaceKind::Points, 11879, 19},
+    {"In the wild", PlaceKind::Points, 11898, 32},
+    {"Appears by region", PlaceKind::Region, 11930, 136},
+    {"In the wild", PlaceKind::Points, 12066, 1133},
+    {"Shops", PlaceKind::Points, 13199, 4},
+    {"In the wild", PlaceKind::Points, 13203, 386},
+    {"In the wild", PlaceKind::Points, 13589, 175},
+    {"Shops", PlaceKind::Points, 13764, 1},
+    {"In the wild", PlaceKind::Points, 13765, 113},
+    {"Shops", PlaceKind::Points, 13878, 2},
+    {"Shops", PlaceKind::Points, 13880, 1},
+    {"In the wild", PlaceKind::Points, 13881, 31},
+    {"Shops", PlaceKind::Points, 13912, 2},
+    {"Shops", PlaceKind::Points, 13914, 5},
+    {"Animals", PlaceKind::Points, 13919, 113},
+    {"Animals", PlaceKind::Points, 14032, 109},
+    {"In the wild", PlaceKind::Points, 14141, 2089},
+    {"Shops", PlaceKind::Points, 16230, 1},
+    {"In the wild", PlaceKind::Points, 16231, 112},
+    {"Shops", PlaceKind::Points, 16343, 2},
+    {"In the wild", PlaceKind::Points, 16345, 189},
+    {"Shops", PlaceKind::Points, 16534, 1},
+    {"In the wild", PlaceKind::Points, 16535, 457},
+    {"Shops", PlaceKind::Points, 16992, 3},
+    {"Rare ore deposits", PlaceKind::Points, 16995, 258},
+    {"Taluses", PlaceKind::Points, 17253, 7},
+    {"Taluses", PlaceKind::Points, 17260, 19},
+    {"Shops", PlaceKind::Points, 17279, 1},
+    {"Taluses", PlaceKind::Points, 17280, 23},
+    {"Taluses", PlaceKind::Points, 17303, 25},
+    {"Enemies, silver or stronger", PlaceKind::Points, 17328, 496},
+    {"Shops", PlaceKind::Points, 17824, 1},
+    {"Taluses", PlaceKind::Points, 17825, 12},
+    {"Taluses", PlaceKind::Points, 17837, 24},
+    {"Shops", PlaceKind::Points, 17861, 1},
+    {"Shops", PlaceKind::Points, 17862, 1},
+    {"Ore deposits", PlaceKind::Points, 17863, 1932},
+    {"Taluses", PlaceKind::Points, 19795, 40},
+    {"Taluses", PlaceKind::Points, 19835, 30},
+    {"Shops", PlaceKind::Points, 19865, 5},
+    {"Luminous Stone deposits", PlaceKind::Points, 19870, 447},
+    {"Taluses", PlaceKind::Points, 20317, 12},
+    {"Taluses", PlaceKind::Points, 20329, 10},
+    {"Taluses", PlaceKind::Points, 20339, 10},
+    {"In the wild", PlaceKind::Points, 20349, 78},
+    {"In the wild", PlaceKind::Points, 20427, 131},
+    {"In the wild", PlaceKind::Points, 20558, 36},
+    {"In the wild", PlaceKind::Points, 20594, 5},
+    {"Shops", PlaceKind::Points, 20599, 2},
+    {"In the wild", PlaceKind::Points, 20601, 1126},
+    {"Shops", PlaceKind::Points, 21727, 1},
 };
-const int PlaceGroupsCount = 119;
+const int PlaceGroupsCount = 120;
 
 const MaterialSource MaterialSources[] = {
-    {0x025b6d02, 115}, // Item_PlantGet_M
     {0x025b6d02, 116}, // Item_PlantGet_M
-    {0x035208ce, 52}, // Item_Enemy_33
-    {0x0536a91b, 113}, // Item_PlantGet_I
-    {0x1542667d, 68}, // Item_FishGet_K
+    {0x025b6d02, 117}, // Item_PlantGet_M
+    {0x035208ce, 53}, // Item_Enemy_33
+    {0x0536a91b, 114}, // Item_PlantGet_I
+    {0x1542667d, 69}, // Item_FishGet_K
     {0x17e41c15, 4}, // Animal_Insect_AB
     {0x17e41c15, 5}, // Animal_Insect_AB
-    {0x17f80062, 79}, // Item_Fruit_K
-    {0x19238850, 74}, // Item_Fruit_C
+    {0x17f80062, 80}, // Item_Fruit_K
     {0x19238850, 75}, // Item_Fruit_C
+    {0x19238850, 76}, // Item_Fruit_C
     {0x1d24fd96, 45}, // Item_Enemy_27
     {0x1d24fd96, 46}, // Item_Enemy_27
     {0x1d24fd96, 47}, // Item_Enemy_27
     {0x1d24fd96, 49}, // Item_Enemy_27
-    {0x220f9fde, 61}, // Item_Enemy_52
-    {0x23cad4f1, 108}, // Item_Ore_G
+    {0x220f9fde, 62}, // Item_Enemy_52
     {0x23cad4f1, 109}, // Item_Ore_G
-    {0x24a710e8, 92}, // Item_Ore_C
-    {0x24a710e8, 100}, // Item_Ore_C
-    {0x24a710e8, 102}, // Item_Ore_C
+    {0x23cad4f1, 110}, // Item_Ore_G
+    {0x24a710e8, 93}, // Item_Ore_C
+    {0x24a710e8, 101}, // Item_Ore_C
+    {0x24a710e8, 103}, // Item_Ore_C
     {0x25149e5e, 10}, // Animal_Insect_H
     {0x25149e5e, 11}, // Animal_Insect_H
-    {0x25625bc7, 62}, // Item_Enemy_56
+    {0x25625bc7, 63}, // Item_Enemy_56
     {0x287f5b0d, 27}, // Item_Enemy_03
     {0x2f129f14, 32}, // Item_Enemy_07
     {0x3115c211, 16}, // Animal_Insect_T
     {0x3115c211, 17}, // Animal_Insect_T
-    {0x313c4258, 86}, // Item_Mushroom_C
     {0x313c4258, 87}, // Item_Mushroom_C
+    {0x313c4258, 88}, // Item_Mushroom_C
     {0x31646a4c, 36}, // Item_Enemy_13
     {0x3609ae55, 40}, // Item_Enemy_17
     {0x38a38e3a, 18}, // Animal_Insect_X
     {0x38a38e3a, 19}, // Animal_Insect_X
-    {0x3b14ae9f, 56}, // Item_Enemy_42
-    {0x3c796a86, 60}, // Item_Enemy_46
+    {0x3b14ae9f, 57}, // Item_Enemy_42
+    {0x3c796a86, 61}, // Item_Enemy_46
     {0x410e9ec3, 39}, // Item_Enemy_16
-    {0x4389afb1, 83}, // Item_Meat_11
+    {0x4389afb1, 84}, // Item_Meat_11
     {0x46635ada, 36}, // Item_Enemy_12
-    {0x48e0fafc, 90}, // Item_Mushroom_J
     {0x48e0fafc, 91}, // Item_Mushroom_J
-    {0x4b7e5a10, 53}, // Item_Enemy_47
-    {0x4c139e09, 57}, // Item_Enemy_43
+    {0x48e0fafc, 92}, // Item_Mushroom_J
+    {0x4b7e5a10, 54}, // Item_Enemy_47
+    {0x4c139e09, 58}, // Item_Enemy_43
     {0x5213aec8, 12}, // Animal_Insect_I
     {0x5213aec8, 13}, // Animal_Insect_I
     {0x52656b51, 43}, // Item_Enemy_57
-    {0x52656b51, 63}, // Item_Enemy_57
-    {0x53a0207e, 92}, // Item_Ore_B
-    {0x53a0207e, 96}, // Item_Ore_B
-    {0x53a0207e, 99}, // Item_Ore_B
-    {0x54cde467, 104}, // Item_Ore_F
-    {0x54cde467, 92}, // Item_Ore_F
-    {0x54cde467, 106}, // Item_Ore_F
+    {0x52656b51, 64}, // Item_Enemy_57
+    {0x53a0207e, 93}, // Item_Ore_B
+    {0x53a0207e, 97}, // Item_Ore_B
+    {0x53a0207e, 100}, // Item_Ore_B
+    {0x54cde467, 105}, // Item_Ore_F
+    {0x54cde467, 93}, // Item_Ore_F
     {0x54cde467, 107}, // Item_Ore_F
-    {0x5508af48, 62}, // Item_Enemy_53
+    {0x54cde467, 108}, // Item_Ore_F
+    {0x5508af48, 63}, // Item_Enemy_53
     {0x5815af82, 32}, // Item_Enemy_06
-    {0x5a929ef0, 82}, // Item_Meat_01
+    {0x5a929ef0, 83}, // Item_Meat_01
     {0x5ba5e2e3, 8}, // Animal_Insect_E
     {0x5ba5e2e3, 9}, // Animal_Insect_E
     {0x5cc826fa, 0}, // Animal_Insect_A
     {0x5cc826fa, 1}, // Animal_Insect_A
     {0x5f786b9b, 24}, // Item_Enemy_02
     {0x5f786b9b, 26}, // Item_Enemy_02
-    {0x60ff30f4, 78}, // Item_Fruit_J
+    {0x60ff30f4, 79}, // Item_Fruit_J
     {0x6a23cd00, 45}, // Item_Enemy_26
     {0x6a23cd00, 46}, // Item_Enemy_26
     {0x6a23cd00, 47}, // Item_Enemy_26
     {0x6a23cd00, 48}, // Item_Enemy_26
-    {0x6c9eded9, 65}, // Item_FishGet_B
-    {0x6e24b8c6, 73}, // Item_Fruit_B
-    {0x74553858, 51}, // Item_Enemy_32
-    {0x7bb2122f, 80}, // Item_Material_02
-    {0x7cdfd636, 81}, // Item_Material_06
+    {0x6c9eded9, 66}, // Item_FishGet_B
+    {0x6e24b8c6, 74}, // Item_Fruit_B
+    {0x74553858, 52}, // Item_Enemy_32
+    {0x7bb2122f, 81}, // Item_Material_02
+    {0x7cdfd636, 82}, // Item_Material_06
     {0x83406835, 43}, // Item_Enemy_20
     {0x842dac2c, 44}, // Item_Enemy_24
-    {0x85fd7bec, 66}, // Item_FishGet_D
     {0x85fd7bec, 67}, // Item_FishGet_D
-    {0x87471df3, 76}, // Item_Fruit_D
+    {0x85fd7bec, 68}, // Item_FishGet_D
     {0x87471df3, 77}, // Item_Fruit_D
+    {0x87471df3, 78}, // Item_Fruit_D
     {0x8d9be007, 45}, // Item_Enemy_28
     {0x8d9be007, 46}, // Item_Enemy_28
     {0x8d9be007, 47}, // Item_Enemy_28
     {0x8d9be007, 50}, // Item_Enemy_28
     {0x8eed4daf, 2}, // Animal_Insect_AA
     {0x8eed4daf, 3}, // Animal_Insect_AA
-    {0x91fc27a3, 70}, // Item_FishGet_X
-    {0x9480d146, 53}, // Item_Enemy_38
-    {0x9589b48a, 112}, // Item_PlantGet_F
-    {0x9a5b5974, 45}, // Item_Enemy_30
+    {0x91fc27a3, 71}, // Item_FishGet_X
+    {0x9480d146, 54}, // Item_Enemy_38
+    {0x9589b48a, 113}, // Item_PlantGet_F
+    {0x9a5b5974, 51}, // Item_Enemy_30
     {0x9a5b5974, 46}, // Item_Enemy_30
-    {0x9c3ff8a1, 114}, // Item_PlantGet_J
-    {0x9d369d6d, 51}, // Item_Enemy_34
-    {0xa21dff25, 55}, // Item_Enemy_41
-    {0xa5703b3c, 59}, // Item_Enemy_45
+    {0x9c3ff8a1, 115}, // Item_PlantGet_J
+    {0x9d369d6d, 52}, // Item_Enemy_34
+    {0xa21dff25, 56}, // Item_Enemy_41
+    {0xa5703b3c, 60}, // Item_Enemy_45
     {0xa6b6b3c4, 41}, // Item_Enemy_18
-    {0xa6ee9bd0, 88}, // Item_Mushroom_H
     {0xa6ee9bd0, 89}, // Item_Mushroom_H
-    {0xacc67717, 61}, // Item_Enemy_49
+    {0xa6ee9bd0, 90}, // Item_Mushroom_H
+    {0xacc67717, 62}, // Item_Enemy_49
     {0xaf00ffef, 36}, // Item_Enemy_14
     {0xaf7157b2, 14}, // Animal_Insect_S
     {0xaf7157b2, 15}, // Animal_Insect_S
@@ -2581,79 +2593,79 @@ const MaterialSource MaterialSources[] = {
     {0xb61bceae, 27}, // Item_Enemy_04
     {0xb7b3a108, 20}, // BeeHome
     {0xb7b3a108, 21}, // BeeHome
-    {0xba6ddf14, 84}, // Item_MushroomGet_D
     {0xba6ddf14, 85}, // Item_MushroomGet_D
-    {0xbac3854b, 92}, // Item_Ore_D
+    {0xba6ddf14, 86}, // Item_MushroomGet_D
     {0xbac3854b, 93}, // Item_Ore_D
-    {0xbac3854b, 103}, // Item_Ore_D
-    {0xbb06ce64, 61}, // Item_Enemy_51
-    {0xbc6b0a7d, 62}, // Item_Enemy_55
+    {0xbac3854b, 94}, // Item_Ore_D
+    {0xbac3854b, 104}, // Item_Ore_D
+    {0xbb06ce64, 62}, // Item_Enemy_51
+    {0xbc6b0a7d, 63}, // Item_Enemy_55
     {0xbfad8285, 34}, // Item_Enemy_08
     {0xc11cfe38, 29}, // Item_Enemy_05
     {0xc11cfe38, 31}, // Item_Enemy_05
-    {0xc472f9f6, 104}, // Item_Ore_I
-    {0xc472f9f6, 111}, // Item_Ore_I
+    {0xc472f9f6, 105}, // Item_Ore_I
+    {0xc472f9f6, 112}, // Item_Ore_I
     {0xc6713a21, 22}, // Item_Enemy_01
-    {0xcaa971c4, 92}, // Item_Ore_A
     {0xcaa971c4, 93}, // Item_Ore_A
-    {0xcaa971c4, 95}, // Item_Ore_A
-    {0xcb6c3aeb, 62}, // Item_Enemy_54
-    {0xcc01fef2, 61}, // Item_Enemy_50
-    {0xcdc4b5dd, 104}, // Item_Ore_E
+    {0xcaa971c4, 94}, // Item_Ore_A
+    {0xcaa971c4, 96}, // Item_Ore_A
+    {0xcb6c3aeb, 63}, // Item_Enemy_54
+    {0xcc01fef2, 62}, // Item_Enemy_50
     {0xcdc4b5dd, 105}, // Item_Ore_E
+    {0xcdc4b5dd, 106}, // Item_Ore_E
     {0xd1b18352, 42}, // Item_Enemy_19
-    {0xd2770baa, 58}, // Item_Enemy_44
-    {0xd51acfb3, 54}, // Item_Enemy_40
+    {0xd2770baa, 59}, // Item_Enemy_44
+    {0xd51acfb3, 55}, // Item_Enemy_40
     {0xd807cf79, 38}, // Item_Enemy_15
-    {0xdbc14781, 53}, // Item_Enemy_48
-    {0xe387e1d0, 53}, // Item_Enemy_39
-    {0xec550c2e, 117}, // Item_PlantGet_O
+    {0xdbc14781, 54}, // Item_Enemy_48
+    {0xe387e1d0, 54}, // Item_Enemy_39
     {0xec550c2e, 118}, // Item_PlantGet_O
-    {0xed5c69e2, 45}, // Item_Enemy_31
+    {0xec550c2e, 119}, // Item_PlantGet_O
+    {0xed5c69e2, 51}, // Item_Enemy_31
     {0xf32a9cba, 44}, // Item_Enemy_25
     {0xf44758a3, 43}, // Item_Enemy_21
-    {0xf5978f63, 64}, // Item_FishGet_A
-    {0xf72de97c, 71}, // Item_Fruit_A
+    {0xf5978f63, 65}, // Item_FishGet_A
     {0xf72de97c, 72}, // Item_Fruit_A
+    {0xf72de97c, 73}, // Item_Fruit_A
     {0xfa9cd091, 45}, // Item_Enemy_29
     {0xfa9cd091, 46}, // Item_Enemy_29
     {0xfa9cd091, 47}, // Item_Enemy_29
-    {0xfc21c348, 69}, // Item_FishGet_M
+    {0xfc21c348, 70}, // Item_FishGet_M
 };
 const int MaterialSourcesCount = 144;
 
 const MaterialSource MasterModeSources[] = {
-    {0x23cad4f1, 108}, // Item_Ore_G
-    {0x23cad4f1, 110}, // Item_Ore_G
-    {0x24a710e8, 92}, // Item_Ore_C
-    {0x24a710e8, 101}, // Item_Ore_C
-    {0x24a710e8, 98}, // Item_Ore_C
+    {0x23cad4f1, 109}, // Item_Ore_G
+    {0x23cad4f1, 111}, // Item_Ore_G
+    {0x24a710e8, 93}, // Item_Ore_C
     {0x24a710e8, 102}, // Item_Ore_C
+    {0x24a710e8, 99}, // Item_Ore_C
+    {0x24a710e8, 103}, // Item_Ore_C
     {0x287f5b0d, 28}, // Item_Enemy_03
     {0x2f129f14, 33}, // Item_Enemy_07
     {0x31646a4c, 37}, // Item_Enemy_13
     {0x46635ada, 37}, // Item_Enemy_12
-    {0x53a0207e, 92}, // Item_Ore_B
-    {0x53a0207e, 97}, // Item_Ore_B
+    {0x53a0207e, 93}, // Item_Ore_B
     {0x53a0207e, 98}, // Item_Ore_B
     {0x53a0207e, 99}, // Item_Ore_B
+    {0x53a0207e, 100}, // Item_Ore_B
     {0x5815af82, 33}, // Item_Enemy_06
     {0x5f786b9b, 25}, // Item_Enemy_02
     {0x5f786b9b, 26}, // Item_Enemy_02
     {0xaf00ffef, 37}, // Item_Enemy_14
     {0xb1760ab7, 23}, // Item_Enemy_00
     {0xb61bceae, 28}, // Item_Enemy_04
-    {0xbac3854b, 92}, // Item_Ore_D
-    {0xbac3854b, 94}, // Item_Ore_D
-    {0xbac3854b, 98}, // Item_Ore_D
-    {0xbac3854b, 103}, // Item_Ore_D
+    {0xbac3854b, 93}, // Item_Ore_D
+    {0xbac3854b, 95}, // Item_Ore_D
+    {0xbac3854b, 99}, // Item_Ore_D
+    {0xbac3854b, 104}, // Item_Ore_D
     {0xbfad8285, 35}, // Item_Enemy_08
     {0xc11cfe38, 30}, // Item_Enemy_05
     {0xc11cfe38, 31}, // Item_Enemy_05
     {0xc6713a21, 23}, // Item_Enemy_01
-    {0xcaa971c4, 92}, // Item_Ore_A
-    {0xcaa971c4, 94}, // Item_Ore_A
+    {0xcaa971c4, 93}, // Item_Ore_A
     {0xcaa971c4, 95}, // Item_Ore_A
+    {0xcaa971c4, 96}, // Item_Ore_A
 };
 const int MasterModeSourcesCount = 31;
 }

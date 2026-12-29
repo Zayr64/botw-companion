@@ -2255,8 +2255,9 @@ namespace
         }
         static const char* slots[3] = {T(Msg::Head), T(Msg::Body), T(Msg::Legs)};
         const std::string effect = app.armorData ? ArmorEffectLabel(app.armorData->Effect(p.hash)) : std::string();
+        // Two effects may take two lines, in English too
         const std::vector<std::string> details =
-            DetailLines(effect.empty() ? std::string(slots[p.slot]) : std::string(slots[p.slot]) + " \xC2\xB7 " + effect, width - 124);
+            Wrap(effect.empty() ? std::string(slots[p.slot]) : std::string(slots[p.slot]) + " \xC2\xB7 " + effect, SmallText, width - 124);
         for (size_t i = 0; i < details.size(); i++)
         {
             ny += i > 0 ? 20 : 0;
